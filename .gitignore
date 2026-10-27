@@ -1,0 +1,11 @@
+# Dependencies and build output
+node_modules/
+dist/
+release/
+native/bin/
+build/Fieldhouse.icns
+
+# Local machine files
+.DS_Store
+.claude/
+*.log
