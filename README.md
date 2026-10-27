@@ -8,7 +8,11 @@ sources found.
 
 ## Running it
 
-Needs Node.js 20+ (`brew install node`).
+Needs Node.js 20+ (`brew install node`). The Mac app's AirPlay helper also needs Apple's command line
+tools (`xcode-select --install`).
+
+On Node 26, Electron's own installer doesn't fully unpack Electron. `npm install` detects this and
+repairs it automatically (`scripts/fix-electron.mjs`), so any Node version from 20 up works.
 
 ```bash
 npm install
