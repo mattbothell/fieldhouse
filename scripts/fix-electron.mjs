@@ -1,7 +1,9 @@
-// Runs after `npm install`. Electron's own installer downloads a zip and unpacks it with
-// the extract-zip library, which silently stops partway on newer Node versions (26+),
-// leaving a broken Electron. If that happened, this unpacks the same verified download
-// with the operating system's own tool instead.
+// Runs after `npm install` and makes sure Electron's app files are actually there:
+// - npm 11+ skips dependencies' install scripts by default, so Electron's own installer
+//   may never have run. We run it here.
+// - Older Electron installers unpacked with a library that silently stops partway on
+//   Node 26+. If unpacking still came up short, we unpack the same verified download
+//   with the operating system's own tool.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,6 +34,14 @@ function installed() {
   }
 }
 
+if (installed()) process.exit(0);
+
+console.log(`Installing Electron ${version}…`);
+try {
+  execFileSync(process.execPath, [join(electronDir, 'install.js')], { stdio: 'inherit' });
+} catch {
+  // Fall through to the manual unpack below.
+}
 if (installed()) process.exit(0);
 console.log(`Electron ${version} didn't unpack fully; repairing it…`);
 
