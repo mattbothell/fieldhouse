@@ -21,6 +21,11 @@ npm start            # browser, production build: http://127.0.0.1:4747
 npm run app          # desktop window (Electron)
 ```
 
+### Website (fieldhousetv.app)
+
+The same app, hosted on Cloudflare behind a sign-in, with account requests approved by the admin,
+a user agreement before adding sources, and phone and tablet layouts. See [cloud/README.md](cloud/README.md).
+
 ### Mac app
 
 ```bash

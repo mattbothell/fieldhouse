@@ -5,7 +5,7 @@ import { useStoreVersion } from '../router';
 import { fromAddonStream, fromChannel, type PlayableStream } from '../sources';
 import { channelCatalogs, channelStreams, fetchCatalog, listAddons } from '../sources/addons';
 import { channelsOf, listPlaylists } from '../sources/playlists';
-import { subscribe } from '../sources/store';
+import { load, saveQuietly, subscribe } from '../sources/store';
 
 const SHOWN = 200;
 const LAST_KEY = 'channels';
@@ -78,7 +78,7 @@ export function Channels() {
       setEntries(all);
       setStatuses(results.map((r) => (r.status === 'fulfilled' ? { name: r.value.name } : { name: 'A source', error: (r.reason as Error).message })));
       setLoading(false);
-      const lastKey = localStorage.getItem(LAST_ENTRY_KEY);
+      const lastKey = load<string | null>(LAST_ENTRY_KEY, null);
       setSelected((sel) => sel ?? all.find((e) => e.key === lastKey) ?? null);
     });
     return () => {
@@ -103,11 +103,7 @@ export function Channels() {
       if (playable) {
         setCurrent(playable);
         rememberStream(LAST_KEY, playable);
-        try {
-          localStorage.setItem(LAST_ENTRY_KEY, entry.key);
-        } catch {
-          // Storage blocked: just don't remember.
-        }
+        saveQuietly(LAST_ENTRY_KEY, entry.key);
       }
       else if (streams[0]?.externalUrl) window.open(streams[0].externalUrl, '_blank', 'noopener');
       else setPickError('No streams for this channel right now.');

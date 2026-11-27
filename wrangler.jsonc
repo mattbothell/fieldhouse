@@ -1,0 +1,22 @@
+// Cloudflare settings for the fieldhousetv.app website. See cloud/README.md.
+{
+  "name": "fieldhouse",
+  "main": "cloud/worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist-web",
+    "binding": "ASSETS",
+    // Every request goes through the worker first, so nothing is served before sign-in.
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fieldhouse", "database_id": "d5bafe7b-ece5-4522-a406-2a4bd5698a33" }
+  ],
+  "routes": [
+    { "pattern": "fieldhousetv.app", "custom_domain": true },
+    { "pattern": "www.fieldhousetv.app", "custom_domain": true }
+  ],
+  "vars": { "FORCE_HTTPS": "true" },
+  "observability": { "enabled": true }
+}

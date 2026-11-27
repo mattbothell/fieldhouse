@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
+import { EulaGate } from '../components/Eula';
 import { GameTabs } from '../components/GameTabs';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
@@ -147,6 +148,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
             <p className="muted small">None of your sources have this event.</p>
           )}
 
+          <EulaGate>
           <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (manual.trim()) play(fromPastedLink(manual)); }}>
             <label className="field-label" htmlFor="manual-url">Play a stream link</label>
             <div className="row">
@@ -154,6 +156,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
               <button className="btn" type="submit">Play</button>
             </div>
           </form>
+          </EulaGate>
 
           <ChannelSearch onPlay={play} />
           </div>} />

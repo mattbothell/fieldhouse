@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { EulaGate } from '../components/Eula';
+import { WEB } from '../web';
 import { useStoreVersion } from '../router';
 import { installAddon, listAddons, removeAddon, setAddonEnabled } from '../sources/addons';
 import { addPlaylist, addXtreamLogin, channelsOf, listPlaylists, removePlaylist, setPlaylistEnabled } from '../sources/playlists';
@@ -34,7 +36,7 @@ function AddonsPanel() {
         <p className="muted small">An add-on is a small web service that answers "which streams are there for this event?" Paste its address (the URL that ends in manifest.json).</p>
       </div>
       <form className="row" onSubmit={install}>
-        <input className="input" aria-label="Add-on URL" placeholder="http://127.0.0.1:7001/manifest.json" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input className="input" aria-label="Add-on URL" placeholder={WEB ? 'https://…/manifest.json' : 'http://127.0.0.1:7001/manifest.json'} value={url} onChange={(e) => setUrl(e.target.value)} />
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Installing…' : 'Install'}</button>
       </form>
       {message && <p className={message.ok ? 'ok-text small' : 'error-text small'}>{message.text}</p>}
@@ -115,7 +117,7 @@ function XtreamPanel() {
     <section className="panel">
       <div className="stack-xs">
         <h2 className="side-title">IPTV login</h2>
-        <p className="muted small">For services that give you a server address, username and password (Xtream Codes). The login is checked before it's saved, and stays on this computer.</p>
+        <p className="muted small">For services that give you a server address, username and password (Xtream Codes). The login is checked before it's saved, and {WEB ? 'is stored encrypted in your account.' : 'stays on this computer.'}</p>
       </div>
       <form className="stack-xs" onSubmit={signIn}>
         <div className="row wrap">
@@ -172,11 +174,13 @@ export function Sources() {
   return (
     <main className="page">
       <h1 className="day-title">Sources</h1>
-      <div className="panels">
-        <AddonsPanel />
-        <XtreamPanel />
-        <PlaylistsPanel />
-      </div>
+      <EulaGate autoOpen>
+        <div className="panels">
+          <AddonsPanel />
+          <XtreamPanel />
+          <PlaylistsPanel />
+        </div>
+      </EulaGate>
     </main>
   );
 }

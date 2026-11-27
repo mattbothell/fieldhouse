@@ -9,3 +9,10 @@ build/Fieldhouse.icns
 .DS_Store
 .claude/
 *.log
+
+# Website
+dist-web/
+.wrangler/
+.dev.vars
+cloud/ADMIN-TEMP-PASSWORD.txt
+cloud/.local-admin-password.txt

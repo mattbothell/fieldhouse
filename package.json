@@ -14,7 +14,10 @@
     "package:mac": "bash scripts/package-mac.sh",
     "icon": "electron scripts/render-icon.cjs",
     "build:airplay": "bash scripts/build-airplay.sh",
-    "postinstall": "node scripts/fix-electron.mjs"
+    "postinstall": "node scripts/fix-electron.mjs",
+    "build:web": "tsc --noEmit && vite build --mode web --outDir dist-web",
+    "web:dev": "npm run build:web && wrangler dev",
+    "web:deploy": "npm run build:web && wrangler deploy"
   },
   "dependencies": {
     "dashjs": "^4.7.4",
@@ -29,7 +32,8 @@
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "^45.0.0",
     "typescript": "^5.6.3",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "wrangler": "^4.169.0"
   },
   "productName": "Fieldhouse",
   "engines": {

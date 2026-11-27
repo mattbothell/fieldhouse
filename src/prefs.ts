@@ -2,7 +2,7 @@
 // survive restarts. Saving notifies the same listeners as the sources store.
 import { useStoreVersion } from './router';
 import type { PlayableStream } from './sources';
-import { load, save, subscribe } from './sources/store';
+import { load, save, saveQuietly, subscribe } from './sources/store';
 
 const SCORES_KEY = 'fh.showScores.v1';
 const MULTIVIEW_KEY = 'fh.multiview.v1';
@@ -57,11 +57,7 @@ export function rememberStream(key: string, stream: PlayableStream): void {
   // Oldest first, so trimming keeps the most recent.
   const keys = Object.keys(all);
   for (const old of keys.slice(0, Math.max(0, keys.length - LAST_STREAMS_MAX))) delete all[old];
-  try {
-    localStorage.setItem(LAST_STREAMS_KEY, JSON.stringify(all));
-  } catch {
-    // Storage full or blocked: just don't remember.
-  }
+  saveQuietly(LAST_STREAMS_KEY, all);
 }
 
 export type MultiviewLayout = 'one' | 'two' | 'grid' | 'focus';

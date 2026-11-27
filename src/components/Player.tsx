@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createEngine, UNAVAILABLE, type Engine, type Kind } from '../player/engines';
 import { claimStream, newSession } from '../player/active';
+import { WEB } from '../web';
 import { detectKind, relayUrl, type StreamHeaders } from '../player/relay';
 import { AirPlayButton, AirPlayOverlay, AIRPLAY_NATIVE, skipOnAppleTV, useAppleTVActive } from './AirPlay';
 import { SkipButtons, skipVideo } from './SkipButtons';
@@ -81,7 +82,8 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
     const sourceHeaders: StreamHeaders | undefined = headers && Object.keys(headers).length ? headers : undefined;
     let cancelled = false;
     let current: Engine | null = null;
-    let relayed = !!sourceHeaders || !!forceRelay;
+    // The website is https; a plain-http stream can only reach it through the relay.
+    let relayed = !!sourceHeaders || !!forceRelay || (WEB && src.startsWith('http:'));
     let attempts = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let lastProgress = Date.now();
@@ -236,7 +238,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
 
   const format = kind ? FORMAT_NAMES[kind] : undefined;
   const formatBlocked = format ? `Apple TV can only play HLS streams and video files over AirPlay. This one is ${format}.` : undefined;
-  const needsRelay = viaRelay || !!forceRelay || !!(headers && Object.keys(headers).length);
+  const needsRelay = viaRelay || !!forceRelay || (WEB && !!src?.startsWith('http:')) || !!(headers && Object.keys(headers).length);
   const statusText = status === 'reconnecting' ? 'Reconnecting…' : viaRelay ? 'Playing through local relay' : 'Direct stream';
 
   return (
