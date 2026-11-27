@@ -37,6 +37,10 @@ export interface EngineOptions {
   onTracks: () => void;
 }
 
+/** Reason given to onFatal when the source sent its "not available" placeholder. */
+export const UNAVAILABLE = 'unavailable';
+const PLACEHOLDER_MAX_SECONDS = 60;
+
 const NO_TRACKS: Tracks = { qualities: [], quality: -1, audio: [], audioTrack: 0, subs: [], sub: -1 };
 
 function seekToEnd(video: HTMLVideoElement, ranges: TimeRanges) {
@@ -61,6 +65,13 @@ async function hlsEngine(video: HTMLVideoElement, o: EngineOptions): Promise<Eng
   const { default: Hls } = await import('hls.js');
   if (!Hls.isSupported()) return nativeEngine(video, o);
   const hls = new Hls({ liveDurationInfinity: true, fragLoadingMaxRetry: 6, levelLoadingMaxRetry: 4, manifestLoadingMaxRetry: 2 });
+  // IPTV services answer a channel that is off the air, or an account whose connections
+  // are all in use, with a short finished "recording" of a blank picture instead of an
+  // error. A live channel never ends, so treat that as the stream being unavailable.
+  hls.on(Hls.Events.LEVEL_LOADED, (_, data) => {
+    const d = data.details;
+    if (!d.live && d.totalduration < PLACEHOLDER_MAX_SECONDS && d.fragments.length <= 3) o.onFatal(UNAVAILABLE);
+  });
   hls.on(Hls.Events.ERROR, (_, data) => {
     if (!data.fatal) return;
     if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();

@@ -23,6 +23,47 @@ export function useScoresShown(): boolean {
   return scoresShown();
 }
 
+const AUTO_SELECT_KEY = 'fh.autoSelect.v1';
+const SWITCH_BUFFERING_KEY = 'fh.switchWhenBuffering.v1';
+
+export function setAutoSelect(on: boolean): void {
+  save(AUTO_SELECT_KEY, on);
+}
+
+export function setSwitchWhenBuffering(on: boolean): void {
+  save(SWITCH_BUFFERING_KEY, on);
+}
+
+/** The two automatic stream options; re-renders when either changes. */
+export function useStreamPrefs(): { autoSelect: boolean; switchWhenBuffering: boolean } {
+  useStoreVersion(subscribe);
+  return { autoSelect: load(AUTO_SELECT_KEY, false), switchWhenBuffering: load(SWITCH_BUFFERING_KEY, false) };
+}
+
+// The stream last watched for each game (by "league:id") and on the Channels page
+// (by channel key), so coming back resumes it. Saved without notifying listeners:
+// it changes on every pick and nothing needs to re-render for it.
+const LAST_STREAMS_KEY = 'fh.lastStreams.v1';
+const LAST_STREAMS_MAX = 60;
+
+export function lastStream(key: string): PlayableStream | undefined {
+  return load<Record<string, PlayableStream>>(LAST_STREAMS_KEY, {})[key];
+}
+
+export function rememberStream(key: string, stream: PlayableStream): void {
+  const all = load<Record<string, PlayableStream>>(LAST_STREAMS_KEY, {});
+  delete all[key];
+  all[key] = stream;
+  // Oldest first, so trimming keeps the most recent.
+  const keys = Object.keys(all);
+  for (const old of keys.slice(0, Math.max(0, keys.length - LAST_STREAMS_MAX))) delete all[old];
+  try {
+    localStorage.setItem(LAST_STREAMS_KEY, JSON.stringify(all));
+  } catch {
+    // Storage full or blocked: just don't remember.
+  }
+}
+
 export type MultiviewLayout = 'one' | 'two' | 'grid' | 'focus';
 
 /** A game in multi-view: a schedule event (streams are found when it opens) or a stream picked directly. */

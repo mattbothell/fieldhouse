@@ -6,9 +6,12 @@ function headerParam(headers?: StreamHeaders): string {
   return headers && Object.keys(headers).length ? `&h=${encodeURIComponent(JSON.stringify(headers))}` : '';
 }
 
-/** A URL on the local server that fetches `url` (with any source headers) for the player. */
-export function relayUrl(url: string, headers?: StreamHeaders): string {
-  return `/api/hls?url=${encodeURIComponent(url)}${headerParam(headers)}`;
+/**
+ * A URL on the local server that fetches `url` (with any source headers) for the player.
+ * `session` tags the request so the relay can cut it off when another stream takes over.
+ */
+export function relayUrl(url: string, headers?: StreamHeaders, session?: string): string {
+  return `/api/hls?url=${encodeURIComponent(url)}${headerParam(headers)}${session ? `&s=${encodeURIComponent(session)}` : ''}`;
 }
 
 /** Works out a stream's format from its link, or by reading its first bytes. */

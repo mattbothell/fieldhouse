@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { createEngine, type Engine, type Kind } from '../player/engines';
+import { createEngine, UNAVAILABLE, type Engine, type Kind } from '../player/engines';
+import { claimStream, newSession } from '../player/active';
 import { detectKind, relayUrl, type StreamHeaders } from '../player/relay';
-import { AirPlayButton, AirPlayOverlay, AIRPLAY_NATIVE, skipOnAppleTV } from './AirPlay';
+import { AirPlayButton, AirPlayOverlay, AIRPLAY_NATIVE, skipOnAppleTV, useAppleTVActive } from './AirPlay';
 import { SkipButtons, skipVideo } from './SkipButtons';
 import { TrackMenu } from './TrackMenu';
 
@@ -9,6 +10,19 @@ const FORMAT_NAMES: Partial<Record<Kind, string>> = { dash: 'DASH', mpegts: 'MPE
 
 const MAX_RECONNECTS = 8;
 const STALL_MS = 20000;
+const UNAVAILABLE_RETRY_MS = 4000;
+// Buffering this much within BUFFER_WINDOW_MS counts as a struggling stream.
+const BUFFER_WINDOW_MS = 60000;
+const BUFFER_EVENTS = 4;
+const BUFFER_TOTAL_MS = 12000;
+const UNAVAILABLE_TEXT = "This channel isn't available right now. IPTV services send a blank picture instead when a channel is off the air, or when your account's connections are already in use (on another device, another Fieldhouse window or another multi-view game).";
+
+/**
+ * What the player reports to the page: it started playing, it can't get a picture
+ * (failed to start in time, the source sent its "not available" placeholder, or it gave up),
+ * or it keeps stopping to buffer.
+ */
+export type PlayerEvent = 'playing' | 'failed' | 'struggling';
 
 type Status = 'loading' | 'playing' | 'reconnecting' | 'error';
 
@@ -23,6 +37,9 @@ interface Props {
   muted?: boolean;
   /** Just the picture: no controls bar, for multi-view tiles. */
   compact?: boolean;
+  onEvent?: (event: PlayerEvent) => void;
+  /** Report "failed" if nothing is playing this long after a stream starts loading. */
+  startTimeoutMs?: number;
 }
 
 /**
@@ -33,7 +50,7 @@ interface Props {
  * In Safari, HLS plays natively instead of through hls.js, because only native
  * playback can be sent to an Apple TV with AirPlay.
  */
-export function Player({ src, title, headers, forceRelay, muted, compact }: Props) {
+export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -43,6 +60,10 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
   const [, setTracksVersion] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
   const headersKey = JSON.stringify(headers ?? {});
+  // While the Apple TV plays the stream, stop here: many IPTV accounts allow one connection.
+  const onAppleTV = useAppleTVActive();
+  const emitRef = useRef(onEvent);
+  emitRef.current = onEvent;
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.muted = !!muted;
@@ -54,7 +75,8 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
     setKind(null);
     setMessage('');
     setStatus('loading');
-    if (!video || !src) return;
+    if (!video || !src || onAppleTV) return;
+    const emit = (e: PlayerEvent) => emitRef.current?.(e);
 
     const sourceHeaders: StreamHeaders | undefined = headers && Object.keys(headers).length ? headers : undefined;
     let cancelled = false;
@@ -63,6 +85,16 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
     let attempts = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let lastProgress = Date.now();
+    let started = false;
+    let reportedFailure = false;
+    let waitingSince = 0;
+    let stalls: { at: number; ms: number }[] = [];
+    const failed = () => {
+      if (!reportedFailure) emit('failed');
+      reportedFailure = true;
+    };
+    const session = newSession();
+    const startTimer = startTimeoutMs ? setTimeout(() => !started && failed(), startTimeoutMs) : undefined;
     const kindPromise = detectKind(src, sourceHeaders);
 
     const teardown = () => {
@@ -82,7 +114,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
       const engine = await createEngine(kind, video, {
         url: src,
         relayed,
-        relay: (u) => relayUrl(u, sourceHeaders),
+        relay: (u) => relayUrl(u, sourceHeaders, session),
         onFatal: (reason) => current === engine && fail(reason),
         onTracks: () => setTracksVersion((v) => v + 1),
       });
@@ -94,6 +126,21 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
 
     const fail = (reason: string) => {
       if (cancelled) return;
+      if (reason === UNAVAILABLE) {
+        // Not a playback problem: the source said no. The relay wouldn't change that.
+        failed();
+        attempts += 1;
+        teardown();
+        if (attempts > MAX_RECONNECTS) {
+          setStatus('error');
+          setMessage(UNAVAILABLE_TEXT);
+          return;
+        }
+        setStatus('reconnecting');
+        setMessage(`${UNAVAILABLE_TEXT} Trying again…`);
+        retryTimer = setTimeout(() => void start(), UNAVAILABLE_RETRY_MS * attempts);
+        return;
+      }
       // First failure on a direct stream: it may just block cross-origin playback.
       if (!relayed) {
         relayed = true;
@@ -103,6 +150,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
       attempts += 1;
       if (attempts > MAX_RECONNECTS) {
         teardown();
+        failed();
         setStatus('error');
         setMessage(`This stream stopped working (${reason}). Try again or pick another source.`);
         return;
@@ -115,6 +163,11 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
     };
 
     const onPlaying = () => {
+      if (!started) emit('playing');
+      started = true;
+      reportedFailure = false;
+      if (waitingSince) noteStall(Date.now() - waitingSince);
+      waitingSince = 0;
       attempts = 0;
       lastProgress = Date.now();
       setStatus('playing');
@@ -123,8 +176,27 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
     const onProgress = () => {
       lastProgress = Date.now();
     };
+    // Count buffering pauses after playback has started.
+    const noteStall = (ms: number) => {
+      const now = Date.now();
+      stalls = [...stalls.filter((s) => now - s.at < BUFFER_WINDOW_MS), { at: now, ms }];
+      if (stalls.length >= BUFFER_EVENTS || stalls.reduce((n, s) => n + s.ms, 0) >= BUFFER_TOTAL_MS) {
+        stalls = [];
+        emit('struggling');
+      }
+    };
+    const onWaiting = () => {
+      if (started && !waitingSince) waitingSince = Date.now();
+    };
+    // A live channel never ends; when one does, the source has dropped it.
+    const onEnded = () => void kindPromise.then((k) => k !== 'native' && fail('ended'));
     // Live streams sometimes freeze without reporting an error.
     const watchdog = setInterval(() => {
+      // A long buffering pause counts as it goes, not only once it ends.
+      if (waitingSince && Date.now() - waitingSince >= BUFFER_TOTAL_MS) {
+        noteStall(Date.now() - waitingSince);
+        waitingSince = Date.now();
+      }
       if (current && !video.paused && video.readyState < 3 && Date.now() - lastProgress > STALL_MS) {
         fail('stalled');
       }
@@ -132,20 +204,35 @@ export function Player({ src, title, headers, forceRelay, muted, compact }: Prop
 
     video.addEventListener('playing', onPlaying);
     video.addEventListener('timeupdate', onProgress);
+    video.addEventListener('waiting', onWaiting);
+    video.addEventListener('ended', onEnded);
+    // Shut down whatever this stream replaces before it opens a connection.
+    const release = claimStream(session, !compact, () => {
+      cancelled = true;
+      clearTimeout(retryTimer);
+      clearTimeout(startTimer);
+      teardown();
+      setStatus('error');
+      setMessage('Stopped so another stream could play.');
+    });
     void start();
 
     return () => {
+      release();
       cancelled = true;
       clearTimeout(retryTimer);
       clearInterval(watchdog);
+      clearTimeout(startTimer);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('timeupdate', onProgress);
+      video.removeEventListener('waiting', onWaiting);
+      video.removeEventListener('ended', onEnded);
       current?.destroy();
       current = null;
     };
     // headersKey stands in for headers, which is a new object on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, headersKey, forceRelay, retryKey]);
+  }, [src, headersKey, forceRelay, retryKey, onAppleTV, startTimeoutMs, compact]);
 
   const format = kind ? FORMAT_NAMES[kind] : undefined;
   const formatBlocked = format ? `Apple TV can only play HLS streams and video files over AirPlay. This one is ${format}.` : undefined;

@@ -8,7 +8,7 @@ import { useRoute } from './router';
 
 function Page() {
   const { path: [page, a, b], query } = useRoute();
-  if (page === 'watch' && a && b) return <Watch leagueKey={a} id={b} />;
+  if (page === 'watch' && a && b) return <Watch key={`${a}:${b}`} leagueKey={a} id={b} />;
   if (page === 'cast' && query.get('src')) return <Cast src={query.get('src')!} title={query.get('title') ?? ''} />;
   if (page === 'sources') return <Sources />;
   if (page === 'channels') return <Channels />;

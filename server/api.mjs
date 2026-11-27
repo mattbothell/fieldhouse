@@ -12,6 +12,22 @@ const CONNECT_TIMEOUT_MS = 20000;
 // Headers a source may not override.
 const BLOCKED_HEADERS = new Set(['host', 'connection', 'content-length', 'transfer-encoding', 'upgrade', 'keep-alive', 'te', 'trailer']);
 
+// Open upstream requests by player session (the relay URL's "s" parameter), so a
+// stream can be cut off at the source when the app moves on to another one. Many
+// IPTV accounts allow a single connection, and a leftover one blocks the next stream.
+const sessions = new Map();
+
+function track(session, controller) {
+  if (!session) return () => undefined;
+  if (!sessions.has(session)) sessions.set(session, new Set());
+  sessions.get(session).add(controller);
+  return () => {
+    const set = sessions.get(session);
+    set?.delete(controller);
+    if (set && !set.size) sessions.delete(session);
+  };
+}
+
 function fail(res, status, message) {
   res.statusCode = status;
   res.setHeader('content-type', 'text/plain; charset=utf-8');
@@ -63,7 +79,11 @@ async function upstream(url, req, res, { wholeTimeoutMs } = {}) {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('timed out')), wholeTimeoutMs ?? CONNECT_TIMEOUT_MS);
-  res.on('close', () => controller.abort(new Error('client closed')));
+  const untrack = track(params(req).get('s'), controller);
+  res.on('close', () => {
+    untrack();
+    controller.abort(new Error('client closed'));
+  });
   try {
     const response = await fetch(url, { headers, redirect: 'follow', signal: controller.signal });
     if (!wholeTimeoutMs) clearTimeout(timer);
@@ -91,8 +111,8 @@ function isPlaylist(url, response) {
  * Points every URI in an HLS playlist back at the relay, carrying along the source's
  * headers and, for requests from the home network (an Apple TV), the access key.
  */
-export function rewritePlaylist(text, base, headerParam = '', key = '') {
-  const suffix = (headerParam ? `&h=${encodeURIComponent(headerParam)}` : '') + (key ? `&key=${encodeURIComponent(key)}` : '');
+export function rewritePlaylist(text, base, headerParam = '', key = '', session = '') {
+  const suffix = (headerParam ? `&h=${encodeURIComponent(headerParam)}` : '') + (key ? `&key=${encodeURIComponent(key)}` : '') + (session ? `&s=${encodeURIComponent(session)}` : '');
   const relay = (uri) => '/api/hls?url=' + encodeURIComponent(new URL(uri, base).href) + suffix;
   return text
     .split(/\r?\n/)
@@ -133,7 +153,7 @@ async function handleHls(req, res) {
       res.statusCode = response.status;
       res.setHeader('content-type', 'application/vnd.apple.mpegurl');
       res.setHeader('cache-control', 'no-store');
-      return res.end(rewritePlaylist(text, response.url || url.href, params(req).get('h') || '', params(req).get('key') || ''));
+      return res.end(rewritePlaylist(text, response.url || url.href, params(req).get('h') || '', params(req).get('key') || '', params(req).get('s') || ''));
     }
     res.statusCode = response.status;
     for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
@@ -192,6 +212,22 @@ async function handleProbe(req, res) {
   res.end(JSON.stringify({ kind, status }));
 }
 
+// GET /api/hls/stop?keep=a,b — cuts every relayed stream except those sessions.
+function handleStop(req, res) {
+  const keep = new Set((params(req).get('keep') || '').split(',').filter(Boolean));
+  let stopped = 0;
+  for (const [session, controllers] of sessions) {
+    if (keep.has(session)) continue;
+    for (const c of controllers) {
+      c.abort(new Error('stream replaced'));
+      stopped += 1;
+    }
+    sessions.delete(session);
+  }
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify({ stopped }));
+}
+
 export function createApiHandler() {
   return (req, res, next) => {
     const path = new URL(req.url, 'http://localhost').pathname;
@@ -199,6 +235,7 @@ export function createApiHandler() {
     if (path === '/api/fetch') return void handleFetch(req, res);
     if (path === '/api/hls') return void handleHls(req, res);
     if (path === '/api/probe') return void handleProbe(req, res);
+    if (path === '/api/hls/stop') return void handleStop(req, res);
     next();
   };
 }

@@ -51,6 +51,17 @@ if (desktop) {
   });
 }
 
+/** True while the Mac app is AirPlaying, when the Apple TV is the one playing the stream. */
+export function useAppleTVActive(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      desktopListeners.add(fn);
+      return () => desktopListeners.delete(fn);
+    },
+    () => desktopState.active,
+  );
+}
+
 /** Skips on the Apple TV if the Mac app is AirPlaying; returns false otherwise. */
 export function skipOnAppleTV(seconds: number): boolean {
   if (!desktop || !desktopState.active) return false;

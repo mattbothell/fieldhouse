@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
-import { addToMultiview, inMultiview, MULTIVIEW_MAX, useMultiview, useScoresShown } from '../prefs';
+import { addToMultiview, inMultiview, lastStream, MULTIVIEW_MAX, rememberStream, setAutoSelect, setSwitchWhenBuffering, useMultiview, useScoresShown, useStreamPrefs } from '../prefs';
+import { QUICK_START_MS, useStreamChoice } from '../sources/useStreamChoice';
 import { useStoreVersion } from '../router';
 import { eventKey, findEvent, liveEvents } from '../schedule';
 import { findStreams, fromChannel, fromPastedLink, type PlayableStream, type SourceGroup } from '../sources';
@@ -40,15 +41,25 @@ function ChannelSearch({ onPlay }: { onPlay: (s: PlayableStream) => void }) {
 export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
   const [ev, setEv] = useState<SportEvent | null | undefined>(undefined);
   const [groups, setGroups] = useState<SourceGroup[]>([]);
-  const [current, setCurrent] = useState<PlayableStream | null>(null);
   const [manual, setManual] = useState('');
   const sourcesVersion = useStoreVersion(subscribe);
   const scores = useScoresShown();
   const mv = useMultiview();
+  const { autoSelect, switchWhenBuffering } = useStreamPrefs();
+  const key = `${leagueKey}:${id}`;
+  const choice = useStreamChoice({
+    // Pick up where you left off on this game.
+    initial: lastStream(key),
+    candidates: groups.flatMap((g) => g.streams.filter((s) => s.url)),
+    searching: groups.length === 0 || groups.some((g) => g.status === 'loading'),
+    autoSelect,
+    switchWhenBuffering,
+    onKeep: (s) => rememberStream(key, s),
+  });
+  const current = choice.current;
 
+  // The page is keyed by game, so this runs once per game.
   useEffect(() => {
-    setEv(undefined);
-    setCurrent(null);
     findEvent(leagueKey, id).then((e) => setEv(e ?? null));
   }, [leagueKey, id]);
 
@@ -58,7 +69,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
   if (ev === null) return <main className="page"><p className="notice">That event isn't on the schedule for the next few days. <a href="#/">Back to schedule</a></p></main>;
 
   const play = (s: PlayableStream) => {
-    if (s.url) setCurrent(s);
+    if (s.url) choice.choose(s);
     else if (s.externalUrl) window.open(s.externalUrl, '_blank', 'noopener');
   };
   const others = liveEvents().filter((e) => eventKey(e) !== eventKey(ev)).slice(0, 6);
@@ -81,9 +92,9 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
 
       <div className="watch">
         <div className="watch-main">
-          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} />
+          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} />
           <div className="row-tight between">
-            {current ? <span className="muted small">Now playing: {current.label}</span> : <span />}
+            {current ? <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span> : <span className="muted small">{choice.note}</span>}
             {inMultiview(eventKey(ev)) ? (
               <a className="btn-outline mv-add" href="#/multiview">In multi-view · Open</a>
             ) : (
@@ -101,6 +112,16 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
 
         <aside className="watch-side">
           <h2 className="side-title">Sources</h2>
+          <div className="auto-options">
+            <label className="auto-option">
+              <input type="checkbox" role="switch" checked={autoSelect} onChange={(e) => setAutoSelect(e.target.checked)} />
+              <span className="stack-xs"><span className="source-name">Auto-select stream</span><span className="muted small">Tries the streams found one at a time and keeps the first that starts within {QUICK_START_MS / 1000} seconds</span></span>
+            </label>
+            <label className="auto-option">
+              <input type="checkbox" role="switch" checked={switchWhenBuffering} onChange={(e) => setSwitchWhenBuffering(e.target.checked)} />
+              <span className="stack-xs"><span className="source-name">Switch streams when buffering</span><span className="muted small">Moves to another stream if this one keeps stopping to buffer</span></span>
+            </label>
+          </div>
           {groups.length === 0 && (
             <p className="muted small">No sources set up yet. <a href="#/sources">Add an add-on or playlist</a> to find streams.</p>
           )}
@@ -125,7 +146,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
             <p className="muted small">None of your sources have this event.</p>
           )}
 
-          <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (manual.trim()) setCurrent(fromPastedLink(manual)); }}>
+          <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (manual.trim()) play(fromPastedLink(manual)); }}>
             <label className="field-label" htmlFor="manual-url">Play a stream link</label>
             <div className="row">
               <input id="manual-url" className="input" placeholder="https://…/stream.m3u8" value={manual} onChange={(e) => setManual(e.target.value)} />

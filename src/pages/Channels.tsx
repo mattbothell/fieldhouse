@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Player } from '../components/Player';
+import { lastStream, rememberStream } from '../prefs';
 import { useStoreVersion } from '../router';
 import { fromAddonStream, fromChannel, type PlayableStream } from '../sources';
 import { channelCatalogs, channelStreams, fetchCatalog, listAddons } from '../sources/addons';
@@ -7,6 +8,8 @@ import { channelsOf, listPlaylists } from '../sources/playlists';
 import { subscribe } from '../sources/store';
 
 const SHOWN = 200;
+const LAST_KEY = 'channels';
+const LAST_ENTRY_KEY = 'fh.lastChannel.v1';
 
 interface Entry {
   key: string;
@@ -32,7 +35,8 @@ export function Channels() {
   const [source, setSource] = useState('all');
   const [selected, setSelected] = useState<Entry | null>(null);
   const [options, setOptions] = useState<PlayableStream[]>([]);
-  const [current, setCurrent] = useState<PlayableStream | null>(null);
+  // Resume the channel you were last watching here.
+  const [current, setCurrent] = useState<PlayableStream | null>(() => lastStream(LAST_KEY) ?? null);
   const [pickError, setPickError] = useState('');
 
   useEffect(() => {
@@ -70,9 +74,12 @@ export function Channels() {
 
     Promise.allSettled(jobs).then((results) => {
       if (!alive) return;
-      setEntries(results.flatMap((r) => (r.status === 'fulfilled' ? r.value.entries : [])));
+      const all = results.flatMap((r) => (r.status === 'fulfilled' ? r.value.entries : []));
+      setEntries(all);
       setStatuses(results.map((r) => (r.status === 'fulfilled' ? { name: r.value.name } : { name: 'A source', error: (r.reason as Error).message })));
       setLoading(false);
+      const lastKey = localStorage.getItem(LAST_ENTRY_KEY);
+      setSelected((sel) => sel ?? all.find((e) => e.key === lastKey) ?? null);
     });
     return () => {
       alive = false;
@@ -93,7 +100,15 @@ export function Channels() {
       const streams = await entry.streams();
       setOptions(streams);
       const playable = streams.find((s) => s.url);
-      if (playable) setCurrent(playable);
+      if (playable) {
+        setCurrent(playable);
+        rememberStream(LAST_KEY, playable);
+        try {
+          localStorage.setItem(LAST_ENTRY_KEY, entry.key);
+        } catch {
+          // Storage blocked: just don't remember.
+        }
+      }
       else if (streams[0]?.externalUrl) window.open(streams[0].externalUrl, '_blank', 'noopener');
       else setPickError('No streams for this channel right now.');
     } catch (err) {
@@ -113,7 +128,7 @@ export function Channels() {
             <div className="stack-sm">
               <span className="field-label">Other streams for {selected?.name}</span>
               {options.map((s, i) => (
-                <button key={i} className={s.url && s.url === current?.url ? 'source on' : 'source'} onClick={() => s.url ? setCurrent(s) : s.externalUrl && window.open(s.externalUrl, '_blank', 'noopener')}>
+                <button key={i} className={s.url && s.url === current?.url ? 'source on' : 'source'} onClick={() => s.url ? (setCurrent(s), rememberStream(LAST_KEY, s)) : s.externalUrl && window.open(s.externalUrl, '_blank', 'noopener')}>
                   <span className="source-text"><span className="source-name">{s.label}</span>{s.detail && <span className="muted small">{s.detail}</span>}</span>
                 </button>
               ))}

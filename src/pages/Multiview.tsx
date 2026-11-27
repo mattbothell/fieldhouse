@@ -12,12 +12,14 @@ import {
   updateMultiviewTile,
   useMultiview,
   useScoresShown,
+  useStreamPrefs,
   type MultiviewLayout,
   type MultiviewTile,
 } from '../prefs';
 import { dayFromToday, eventKey, fetchDay, findEvent } from '../schedule';
 import { findStreams, fromChannel, type PlayableStream, type SourceGroup } from '../sources';
 import { channelsOf, listPlaylists, searchChannels, type Channel } from '../sources/playlists';
+import { useStreamChoice } from '../sources/useStreamChoice';
 import type { SportEvent } from '../types';
 
 const LAYOUTS: { key: MultiviewLayout; label: string; slots: number; cells: [number, number, number, number][] }[] = [
@@ -59,27 +61,35 @@ function Tile({ tile, audio, refresh }: { tile: MultiviewTile; audio: boolean; r
   useEffect(() => (ev ? findStreams(ev, setGroups) : undefined), [evKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const streams = groups.flatMap((g) => g.streams.filter((s) => s.url));
-  const searching = groups.some((g) => g.status === 'loading');
-  useEffect(() => {
-    if (!tile.stream && streams[0]) updateMultiviewTile(tile.id, { stream: streams[0] });
-  }, [tile.id, tile.stream, streams[0]?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  const searching = !!tile.event && (!ev || groups.length === 0 || groups.some((g) => g.status === 'loading'));
+  const { switchWhenBuffering } = useStreamPrefs();
+  // Games always pick their own stream here; a channel added directly has just the one.
+  const choice = useStreamChoice({
+    initial: tile.stream,
+    candidates: streams,
+    searching,
+    autoSelect: !!tile.event,
+    switchWhenBuffering,
+    onKeep: (stream) => stream.url !== tile.stream?.url && updateMultiviewTile(tile.id, { stream }),
+  });
+  const playing = choice.current;
 
   const pick = (url: string) => {
     const stream = streams.find((s) => s.url === url);
-    if (stream) updateMultiviewTile(tile.id, { stream });
+    if (stream) choice.choose(stream);
   };
   // Keep the playing stream in the menu even if the source no longer lists it.
-  const options: PlayableStream[] = tile.stream && !streams.some((s) => s.url === tile.stream!.url) ? [tile.stream, ...streams] : streams;
+  const options: PlayableStream[] = playing && !streams.some((s) => s.url === playing.url) ? [playing, ...streams] : streams;
 
   return (
     <div ref={box} className={audio ? 'mv-tile listening' : 'mv-tile'}>
-      {tile.stream?.url ? (
-        <Player src={tile.stream.url} title={tile.title} headers={tile.stream.headers} forceRelay={tile.stream.forceRelay} muted={!audio} compact />
+      {playing?.url ? (
+        <Player src={playing.url} title={tile.title} headers={playing.headers} forceRelay={playing.forceRelay} muted={!audio} compact onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} />
       ) : (
         <div className="mv-waiting">
           {ev && <div className="mv-waiting-thumb"><Thumb ev={ev} /></div>}
           <span className="muted">
-            {tile.event && (searching || !ev) ? 'Looking for a stream…' : 'No stream found for this game. Add a source that carries it.'}
+            {choice.note || (searching ? 'Looking for a stream…' : 'No stream found for this game. Add a source that carries it.')}
           </span>
         </div>
       )}
@@ -106,7 +116,7 @@ function Tile({ tile, audio, refresh }: { tile: MultiviewTile; audio: boolean; r
             {audio ? 'Sound on' : 'Muted'}
           </button>
           {options.length > 1 && (
-            <select className="select mv-select" aria-label="Stream" value={tile.stream?.url ?? ''} onChange={(e) => pick(e.target.value)}>
+            <select className="select mv-select" aria-label="Stream" value={playing?.url ?? ''} onChange={(e) => pick(e.target.value)}>
               {options.map((s) => <option key={s.url} value={s.url}>{s.label}</option>)}
             </select>
           )}
