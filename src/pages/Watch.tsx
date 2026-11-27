@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
+import { GameTabs } from '../components/GameTabs';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
 import { addToMultiview, inMultiview, lastStream, MULTIVIEW_MAX, rememberStream, setAutoSelect, setSwitchWhenBuffering, useMultiview, useScoresShown, useStreamPrefs } from '../prefs';
@@ -111,7 +112,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
         </div>
 
         <aside className="watch-side">
-          <h2 className="side-title">Sources</h2>
+          <GameTabs ev={ev} scores={scores} sources={<div className="watch-side">
           <div className="auto-options">
             <label className="auto-option">
               <input type="checkbox" role="switch" checked={autoSelect} onChange={(e) => setAutoSelect(e.target.checked)} />
@@ -155,6 +156,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
           </form>
 
           <ChannelSearch onPlay={play} />
+          </div>} />
 
           {others.length > 0 && (
             <>

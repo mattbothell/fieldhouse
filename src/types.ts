@@ -13,10 +13,14 @@ export interface League {
 }
 
 export interface Team {
+  /** ESPN team id */
+  id: string;
   abbr: string;
   name: string;
   shortName: string;
   color: string;
+  /** A color that stays visible on the dark background (bars, dots): the main color, or the alternate when the main one is too dark. */
+  accent: string;
   logo: string;
   score?: string;
   /** National teams use country flags as their logo */

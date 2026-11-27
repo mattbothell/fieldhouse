@@ -1,7 +1,7 @@
 import { LEAGUES, LEAGUE_BY_KEY } from './leagues';
 import type { EventState, League, LeagueGroup, SportEvent, Team } from './types';
 
-const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
+export const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
 const CACHE_MS = 60_000;
 
 export function dayFromToday(offset: number): Date {
@@ -15,16 +15,31 @@ function ymd(d: Date): string {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Relative brightness of a "#rrggbb" color, 0 to 1. */
+function brightness(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  if (!Number.isFinite(n)) return 0;
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+}
+
+function accentOf(color: string, alternate?: string): string {
+  if (brightness(color) >= 0.18 || !alternate) return color;
+  const alt = `#${alternate}`;
+  return brightness(alt) > brightness(color) && brightness(alt) < 0.9 ? alt : color;
+}
+
 function toTeam(c: any): Team | undefined {
   const t = c?.team;
   if (!t) return undefined;
   // The plain logo matches the approved thumbnails better than ESPN's "scoreboard" variant.
   const logo: string = (t.logo ?? t.logos?.[0]?.href ?? '').replace('/500/scoreboard/', '/500/');
   return {
+    id: String(t.id ?? ''),
     abbr: t.abbreviation ?? (t.shortDisplayName ?? '?').slice(0, 3).toUpperCase(),
     name: t.displayName ?? t.name ?? '',
     shortName: t.shortDisplayName ?? t.name ?? t.displayName ?? '',
     color: t.color ? `#${t.color}` : '#333A45',
+    accent: accentOf(t.color ? `#${t.color}` : '#333A45', t.alternateColor),
     logo,
     score: c.score,
     national: logo.includes('/countries/'),
