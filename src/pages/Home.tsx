@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { EventCard } from '../components/EventCard';
 import { dayTitle } from '../format';
 import { SPORT_FILTERS } from '../leagues';
+import { setScoresShown, useMultiview, useScoresShown } from '../prefs';
 import { dayFromToday, fetchDay } from '../schedule';
 import type { LeagueGroup, Sport } from '../types';
 
@@ -39,6 +40,8 @@ export function Home() {
   const [sport, setSport] = useState<Sport | 'all'>('all');
   const [groups, setGroups] = useState<LeagueGroup[] | null>(null);
   const [error, setError] = useState('');
+  const scores = useScoresShown();
+  const mv = useMultiview();
   const day = dayFromToday(offset);
 
   useEffect(() => {
@@ -85,6 +88,19 @@ export function Home() {
               </button>
             );
           })}
+        </div>
+        <div className="home-tools">
+          <button className={scores ? 'scores-switch on' : 'scores-switch'} role="switch" aria-checked={scores} onClick={() => setScoresShown(!scores)}>
+            <span className="switch-track"><span className="switch-knob" /></span>
+            <span className="stack-xs">
+              <span className="switch-title">{scores ? 'Scores on' : 'Scores off'}</span>
+              <span className="muted small">{scores ? 'Click to hide spoilers' : 'Click to show live scores'}</span>
+            </span>
+          </button>
+          <a className="mv-link" href="#/multiview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="7" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /><rect x="13" y="13" width="8" height="7" rx="1.5" /></svg>
+            Multi-view{mv.tiles.length > 0 && ` · ${mv.tiles.length}`}
+          </a>
         </div>
       </div>
 

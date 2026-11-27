@@ -43,6 +43,8 @@ Rerun it after changing the code to update the installed app. The icon is drawn 
     network name (e.g. "ESPN") or by both team names. You can also search all your channels
     from the player. Provider headers in the playlist (`#EXTVLCOPT:http-user-agent=…`,
     `#EXTHTTP:{…}`, or `url|User-Agent=…`) are applied automatically.
+  - **IPTV logins (Xtream Codes):** a server address, username and password. The login is checked
+    when you sign in, and the account's live channels are listed like a playlist's.
   - **A pasted stream link** on any game's page (also accepts `url|User-Agent=…&Referer=…`).
 - **24/7 channels:** the **Channels** page lists every playlist channel plus channel catalogs from
   add-ons, with search.

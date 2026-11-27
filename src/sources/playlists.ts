@@ -2,12 +2,15 @@
 // media server). Channels are matched to events by broadcaster or team name.
 import type { SportEvent } from '../types';
 import { fetchRemote, load, save } from './store';
+import { xtreamChannels, type XtreamLogin } from './xtream';
 
 export interface Playlist {
   id: string;
   name: string;
   url: string;
   enabled: boolean;
+  /** Set for an Xtream Codes login instead of an M3U link (`url` is then the server). */
+  xtream?: XtreamLogin;
 }
 
 export interface Channel {
@@ -36,6 +39,12 @@ export function listPlaylists(): Playlist[] {
 
 export function addPlaylist(name: string, url: string): Playlist {
   const playlist: Playlist = { id: crypto.randomUUID(), name: name.trim() || 'Playlist', url: url.trim(), enabled: true };
+  save(KEY, [...listPlaylists(), playlist]);
+  return playlist;
+}
+
+export function addXtreamLogin(name: string, login: XtreamLogin): Playlist {
+  const playlist: Playlist = { id: crypto.randomUUID(), name: name.trim() || 'IPTV', url: login.server, enabled: true, xtream: login };
   save(KEY, [...listPlaylists(), playlist]);
   return playlist;
 }
@@ -95,7 +104,9 @@ export function parseM3U(text: string, playlist: string): Channel[] {
 export function channelsOf(playlist: Playlist): Promise<Channel[]> {
   let p = loaded.get(playlist.id);
   if (!p) {
-    p = fetchRemote(playlist.url, 60000).then((text) => parseM3U(text, playlist.name));
+    p = playlist.xtream
+      ? xtreamChannels(playlist.xtream, playlist.name)
+      : fetchRemote(playlist.url, 60000).then((text) => parseM3U(text, playlist.name));
     p.catch(() => loaded.delete(playlist.id));
     loaded.set(playlist.id, p);
   }

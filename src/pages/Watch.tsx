@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
+import { addToMultiview, inMultiview, MULTIVIEW_MAX, useMultiview, useScoresShown } from '../prefs';
 import { useStoreVersion } from '../router';
 import { eventKey, findEvent, liveEvents } from '../schedule';
 import { findStreams, fromChannel, fromPastedLink, type PlayableStream, type SourceGroup } from '../sources';
@@ -42,6 +43,8 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
   const [current, setCurrent] = useState<PlayableStream | null>(null);
   const [manual, setManual] = useState('');
   const sourcesVersion = useStoreVersion(subscribe);
+  const scores = useScoresShown();
+  const mv = useMultiview();
 
   useEffect(() => {
     setEv(undefined);
@@ -70,7 +73,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
         <div className="stack-xs">
           <h1 className="watch-title">{ev.title}</h1>
           <span className="muted">
-            {ev.league.name} · {ev.state === 'pre' ? `${new Date(ev.start).toLocaleDateString([], { weekday: 'short' })} ${startTime(ev.start)}` : statusLine(ev)}
+            {ev.league.name} · {ev.state === 'pre' ? `${new Date(ev.start).toLocaleDateString([], { weekday: 'short' })} ${startTime(ev.start)}` : statusLine(ev, scores)}
             {ev.broadcasts.length > 0 && ` · ${ev.broadcasts.join(', ')}`}
           </span>
         </div>
@@ -79,7 +82,21 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
       <div className="watch">
         <div className="watch-main">
           <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} />
-          {current && <p className="muted small">Now playing: {current.label}</p>}
+          <div className="row-tight between">
+            {current ? <span className="muted small">Now playing: {current.label}</span> : <span />}
+            {inMultiview(eventKey(ev)) ? (
+              <a className="btn-outline mv-add" href="#/multiview">In multi-view · Open</a>
+            ) : (
+              <button
+                className="btn-outline mv-add"
+                disabled={mv.tiles.length >= MULTIVIEW_MAX}
+                title={mv.tiles.length >= MULTIVIEW_MAX ? `Multi-view is full (${MULTIVIEW_MAX} games)` : undefined}
+                onClick={() => addToMultiview({ title: ev.title, event: eventKey(ev), stream: current ?? undefined })}
+              >
+                Add to multi-view
+              </button>
+            )}
+          </div>
         </div>
 
         <aside className="watch-side">
@@ -124,7 +141,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
               {others.map((o) => (
                 <a key={eventKey(o)} className="mini" href={`#/watch/${o.league.key}/${o.id}`}>
                   <div className="mini-thumb"><Thumb ev={o} /></div>
-                  <span className="stack-xs"><span className="source-name">{o.title}</span><span className="muted small">{o.league.name} · {statusLine(o)}</span></span>
+                  <span className="stack-xs"><span className="source-name">{o.title}</span><span className="muted small">{o.league.name} · {statusLine(o, scores)}</span></span>
                 </a>
               ))}
             </>

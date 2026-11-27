@@ -19,6 +19,10 @@ interface Props {
   headers?: StreamHeaders;
   /** Skip direct playback and use the relay from the start. */
   forceRelay?: boolean;
+  /** Start and stay muted (multi-view tiles other than the one being listened to). */
+  muted?: boolean;
+  /** Just the picture: no controls bar, for multi-view tiles. */
+  compact?: boolean;
 }
 
 /**
@@ -29,7 +33,7 @@ interface Props {
  * In Safari, HLS plays natively instead of through hls.js, because only native
  * playback can be sent to an Apple TV with AirPlay.
  */
-export function Player({ src, title, headers, forceRelay }: Props) {
+export function Player({ src, title, headers, forceRelay, muted, compact }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -39,6 +43,10 @@ export function Player({ src, title, headers, forceRelay }: Props) {
   const [, setTracksVersion] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
   const headersKey = JSON.stringify(headers ?? {});
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = !!muted;
+  }, [muted]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -145,9 +153,9 @@ export function Player({ src, title, headers, forceRelay }: Props) {
   const statusText = status === 'reconnecting' ? 'Reconnecting…' : viaRelay ? 'Playing through local relay' : 'Direct stream';
 
   return (
-    <div className="player">
+    <div className={compact ? "player compact" : "player"}>
       <div className="player-frame">
-        <video ref={videoRef} controls playsInline x-webkit-airplay="allow" />
+        <video ref={videoRef} controls={!compact} muted={muted} playsInline x-webkit-airplay="allow" />
         {!src && (
           <div className="player-empty">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
@@ -162,7 +170,7 @@ export function Player({ src, title, headers, forceRelay }: Props) {
         )}
         {src && <AirPlayOverlay />}
       </div>
-      {src && (
+      {src && !compact && (
         <div className="player-bar">
           <SkipButtons
             disabled={!engine}

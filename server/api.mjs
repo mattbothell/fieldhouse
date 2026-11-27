@@ -5,7 +5,9 @@
 import { Readable } from 'node:stream';
 
 const MAX_TEXT_BYTES = 30 * 1024 * 1024;
-const USER_AGENT = 'Fieldhouse/0.1';
+// IPTV services commonly turn away players they don't recognize, so identify as VLC.
+// A source can still set its own User-Agent.
+const USER_AGENT = 'VLC/3.0.21 LibVLC/3.0.21';
 const CONNECT_TIMEOUT_MS = 20000;
 // Headers a source may not override.
 const BLOCKED_HEADERS = new Set(['host', 'connection', 'content-length', 'transfer-encoding', 'upgrade', 'keep-alive', 'te', 'trailer']);
