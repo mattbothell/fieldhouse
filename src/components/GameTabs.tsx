@@ -1,6 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { fetchGameStats, fetchRoster, type Athlete, type GameStats, type RosterGroup, type TeamStat } from '../gameinfo';
+import { useStreamPrefs } from '../prefs';
+import { load, saveQuietly } from '../sources/store';
 import type { SportEvent, Team } from '../types';
+
+const TAB_KEY = 'fh.gameTab.v1';
 
 type Tab = 'sources' | 'stats' | 'roster';
 const REFRESH_MS = 60_000;
@@ -220,9 +224,19 @@ function RosterPanel({ ev }: { ev: SportEvent }) {
  * for games between two teams. Stats follow the scores switch, to avoid spoilers.
  */
 export function GameTabs({ ev, scores, sources }: { ev: SportEvent; scores: boolean; sources: ReactNode }) {
-  const [tab, setTab] = useState<Tab>('sources');
-  const [revealed, setRevealed] = useState(false);
   const hasTeams = !!(ev.away?.id && ev.home?.id);
+  const { autoSelect } = useStreamPrefs();
+  // Opens on the tab used last, except that without auto-select you need to pick
+  // a stream, so it always opens on Sources.
+  const [tab, setTabState] = useState<Tab>(() => {
+    const last = load<Tab>(TAB_KEY, 'sources');
+    return autoSelect && hasTeams && (last === 'stats' || last === 'roster') ? last : 'sources';
+  });
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    saveQuietly(TAB_KEY, next);
+  };
+  const [revealed, setRevealed] = useState(false);
   const tabs: [Tab, string][] = hasTeams ? [['sources', 'Sources'], ['stats', 'Stats'], ['roster', 'Roster']] : [['sources', 'Sources']];
 
   return (
