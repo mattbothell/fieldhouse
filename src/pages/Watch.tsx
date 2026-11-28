@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
 import { EulaGate } from '../components/Eula';
 import { GameTabs } from '../components/GameTabs';
+import { Star } from '../components/FavoritesPicker';
+import { favoriteFrom, toggleFavorite, useFavorites } from '../favorites';
+import { WEB } from '../web';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
 import { addToMultiview, inMultiview, lastStream, MULTIVIEW_MAX, rememberStream, setAutoSelect, setSwitchWhenBuffering, useMultiview, useScoresShown, useStreamPrefs } from '../prefs';
@@ -46,6 +49,7 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
   const [manual, setManual] = useState('');
   const sourcesVersion = useStoreVersion(subscribe);
   const scores = useScoresShown();
+  const favs = useFavorites();
   const mv = useMultiview();
   const { autoSelect, switchWhenBuffering } = useStreamPrefs();
   const key = `${leagueKey}:${id}`;
@@ -85,6 +89,19 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
         </a>
         <div className="stack-xs">
           <h1 className="watch-title">{ev.title}</h1>
+          {!WEB && ev.away && ev.home && (
+            <span className="row-tight fav-row">
+              {[ev.away, ev.home].map((t) => {
+                const fav = favoriteFrom(ev.league, t);
+                const on = favs.some((f) => f.key === fav.key);
+                return (
+                  <button key={t.id} className={on ? 'fav-toggle on' : 'fav-toggle'} aria-pressed={on} onClick={() => toggleFavorite(fav)} title={on ? `Remove ${t.shortName} from My teams` : `Add ${t.shortName} to My teams`}>
+                    <Star on={on} size={16} />{t.shortName}
+                  </button>
+                );
+              })}
+            </span>
+          )}
           <span className="muted">
             {ev.league.name} · {ev.state === 'pre' ? `${new Date(ev.start).toLocaleDateString([], { weekday: 'short' })} ${startTime(ev.start)}` : statusLine(ev, scores)}
             {ev.broadcasts.length > 0 && ` · ${ev.broadcasts.join(', ')}`}

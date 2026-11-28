@@ -363,3 +363,44 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .stats > .linescore, .stats > .btn-outline, .stats > .stack-sm:has(.box-table) { grid-column: 1 / -1; }
 }
+
+/* Favorite teams */
+:root { --fav: #F5C26B; }
+.fav-btn { height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--fav); background: var(--surface); color: var(--text); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.league.favorites { padding: 20px; border-radius: 18px; background: #11161D; border: 1px solid rgba(245, 194, 107, 0.35); }
+.league.favorites .league-head { align-items: center; border-bottom: 0; padding-bottom: 0; }
+.card-league { font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--fav); }
+.modal-backdrop.top { align-items: flex-start; padding-top: max(48px, env(safe-area-inset-top)); }
+.modal.picker { max-width: 560px; }
+.fav-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fav-chip { height: 36px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid rgba(245, 194, 107, 0.5); background: rgba(245, 194, 107, 0.1); color: var(--text); display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.input.grow-none { flex: none; }
+.team-list { display: flex; flex-direction: column; gap: 6px; max-height: min(420px, 50vh); overflow-y: auto; }
+.team-row { min-height: 50px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0F1319; color: var(--muted); display: flex; align-items: center; gap: 12px; text-align: left; }
+.team-row .source-name { color: var(--text); }
+.team-row.on { border-color: rgba(245, 194, 107, 0.5); }
+.team-badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--display); font-weight: 700; font-size: 12px; overflow: hidden; }
+.fav-star { width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.fav-star:hover { background: var(--surface); }
+@media (max-width: 720px) { .fav-btn { height: 48px; } }
+.fav-row { flex-wrap: wrap; margin-top: 4px; }
+.fav-toggle { height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.fav-toggle.on { border-color: rgba(245, 194, 107, 0.6); background: rgba(245, 194, 107, 0.1); color: var(--text); }
+
+/* Home page View menu */
+.view-menu { position: relative; }
+.view-btn { height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.view-btn.on { border-color: var(--accent); }
+.view-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 300px; max-width: calc(100vw - 32px); padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 2px; }
+.view-item { min-height: 56px; padding: 8px 12px; border-radius: 10px; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; gap: 12px; text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+.view-item:hover, .view-item:focus-visible { background: var(--line); }
+.view-divider { height: 1px; background: var(--line); margin: 4px 8px; }
+.mini-switch { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line-strong); transition: background 0.15s; }
+.mini-switch > span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text-2); transition: left 0.15s; }
+.mini-switch.on { background: var(--accent); }
+.mini-switch.on > span { left: 21px; background: var(--bg); }
+@media (max-width: 720px) {
+  .view-btn { width: 100%; justify-content: center; height: 48px; }
+  .view-menu { width: 100%; }
+  .view-panel { left: 0; right: 0; width: auto; max-width: none; }
+}

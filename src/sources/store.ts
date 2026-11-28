@@ -77,6 +77,13 @@ export function errorText(text: string, status: number): string {
   } catch {
     // Not JSON.
   }
+  // A web server's error page: show its title, not the HTML.
+  if (/^\s*</.test(text)) {
+    const title = text.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim();
+    return status === 403
+      ? `The server refused the connection (${title || 'HTTP 403'}). Some services block connections that don't come from a home internet connection.`
+      : `The server refused the request (${title || `HTTP ${status}`}).`;
+  }
   return text || `The server refused the request (HTTP ${status})`;
 }
 

@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { EventCard } from '../components/EventCard';
 import { dayTitle } from '../format';
 import { SPORT_FILTERS } from '../leagues';
-import { setScoresShown, useMultiview, useScoresShown } from '../prefs';
 import { dayFromToday, fetchDay } from '../schedule';
-import type { LeagueGroup, Sport } from '../types';
+import type { LeagueGroup, Sport, SportEvent } from '../types';
+import { involvesFavorite, useFavorites } from '../favorites';
+import { FavoritesPicker, Star } from '../components/FavoritesPicker';
+import { ViewMenu } from '../components/ViewMenu';
+import { WEB } from '../web';
 
 const DAYS = 3;
 const COLLAPSED = 8;
@@ -40,8 +43,8 @@ export function Home() {
   const [sport, setSport] = useState<Sport | 'all'>('all');
   const [groups, setGroups] = useState<LeagueGroup[] | null>(null);
   const [error, setError] = useState('');
-  const scores = useScoresShown();
-  const mv = useMultiview();
+  const [picking, setPicking] = useState(false);
+  const favs = useFavorites();
   const day = dayFromToday(offset);
 
   useEffect(() => {
@@ -62,7 +65,15 @@ export function Home() {
     };
   }, [offset]);
 
-  const visible = (groups ?? []).filter((g) => sport === 'all' || g.league.sport === sport);
+  const byLeague = (groups ?? []).filter((g) => sport === 'all' || g.league.sport === sport);
+  // Favorite teams (Mac app only for now): their games go first, in their own section.
+  const favKeys = new Set(WEB ? [] : favs.map((f) => f.key));
+  const favGames: SportEvent[] = byLeague
+    .flatMap((g) => g.events.filter((e) => involvesFavorite(e, favKeys)))
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const visible = favGames.length
+    ? byLeague.map((g) => ({ ...g, events: g.events.filter((e) => !involvesFavorite(e, favKeys)) })).filter((g) => g.events.length)
+    : byLeague;
 
   return (
     <main className="page">
@@ -90,17 +101,7 @@ export function Home() {
           })}
         </div>
         <div className="home-tools">
-          <button className={scores ? 'scores-switch on' : 'scores-switch'} role="switch" aria-checked={scores} onClick={() => setScoresShown(!scores)}>
-            <span className="switch-track"><span className="switch-knob" /></span>
-            <span className="stack-xs">
-              <span className="switch-title">{scores ? 'Scores on' : 'Scores off'}</span>
-              <span className="muted small">{scores ? 'Click to hide spoilers' : 'Click to show live scores'}</span>
-            </span>
-          </button>
-          <a className="mv-link" href="#/multiview">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="7" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /><rect x="13" y="13" width="8" height="7" rx="1.5" /></svg>
-            Multi-view{mv.tiles.length > 0 && ` · ${mv.tiles.length}`}
-          </a>
+          <ViewMenu onMyTeams={() => setPicking(true)} />
         </div>
       </div>
 
@@ -114,8 +115,21 @@ export function Home() {
 
       {error && <p className="notice">{error}</p>}
       {!groups && !error && <p className="muted">Loading the schedule…</p>}
-      {groups && visible.length === 0 && <p className="muted">No events scheduled{sport !== 'all' ? ' for this sport' : ''} on this day.</p>}
+      {favGames.length > 0 && (
+        <section className="league favorites">
+          <div className="league-head">
+            <Star on size={22} />
+            <h2>Your teams</h2>
+            <span className="muted">{favGames.length} {favGames.length === 1 ? 'game' : 'games'} · shown first, then everything else</span>
+          </div>
+          <div className="grid">
+            {favGames.map((ev) => <EventCard key={ev.id} ev={ev} showLeague />)}
+          </div>
+        </section>
+      )}
+      {groups && byLeague.length === 0 && <p className="muted">No events scheduled{sport !== 'all' ? ' for this sport' : ''} on this day.</p>}
       {visible.map((g) => <Section key={g.league.key} group={g} />)}
+      {picking && <FavoritesPicker onClose={() => setPicking(false)} />}
     </main>
   );
 }

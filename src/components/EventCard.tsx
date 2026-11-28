@@ -45,7 +45,7 @@ function MultiviewToggle({ ev }: { ev: SportEvent }) {
   );
 }
 
-export function EventCard({ ev }: { ev: SportEvent }) {
+export function EventCard({ ev, showLeague }: { ev: SportEvent; showLeague?: boolean }) {
   const scores = useScoresShown();
   const [league, id] = eventKey(ev).split(':');
   const bar = scores && hasScore(ev);
@@ -55,6 +55,7 @@ export function EventCard({ ev }: { ev: SportEvent }) {
         <Thumb ev={ev} />
         {bar && <ScoreBar ev={ev} />}
         <div className="card-body">
+          {showLeague && <span className="card-league">{ev.league.name}</span>}
           <span className="card-title">{ev.title}</span>
           <div className="card-meta">
             <span className={ev.state === 'in' ? 'status live' : 'status'}>
