@@ -99,7 +99,15 @@ struct PlayerScreen: UIViewControllerRepresentable {
     }
 
     private func panel<V: View>(_ view: V, title: String) -> UIViewController {
-        let host = UIHostingController(rootView: view)
+        // A semi-transparent black layer behind the tab's content, so white text stays
+        // readable over bright video (ice, snow, courts). The game still shows through.
+        let backed = view
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.black.opacity(0.62)))
+            .padding(.horizontal, 60)
+            .padding(.bottom, 20)
+        let host = UIHostingController(rootView: backed)
         host.title = title
         host.preferredContentSize = CGSize(width: 1920, height: 400)
         host.view.backgroundColor = .clear
