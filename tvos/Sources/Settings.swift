@@ -11,6 +11,8 @@ final class AppSettings: ObservableObject {
     @Published var scoresOn: Bool { didSet { defaults.set(scoresOn, forKey: "scoresOn") } }
     @Published var autoSelect: Bool { didSet { defaults.set(autoSelect, forKey: "autoSelect") } }
     @Published var switchWhenBuffering: Bool { didSet { defaults.set(switchWhenBuffering, forKey: "switchWhenBuffering") } }
+    /// "auto" (best without buffering) or a picture height such as "1080"
+    @Published var quality: String { didSet { defaults.set(quality, forKey: "quality") } }
     /// "<group>:<ESPN team id>" for each favorite team
     @Published var favorites: [String: String] { didSet { defaults.set(favorites, forKey: "favorites") } }
     @Published var server: String { didSet { defaults.set(server, forKey: "xtreamServer") } }
@@ -23,6 +25,7 @@ final class AppSettings: ObservableObject {
         scoresOn = defaults.object(forKey: "scoresOn") as? Bool ?? true
         autoSelect = defaults.object(forKey: "autoSelect") as? Bool ?? true
         switchWhenBuffering = defaults.bool(forKey: "switchWhenBuffering")
+        quality = defaults.string(forKey: "quality") ?? "auto"
         favorites = defaults.dictionary(forKey: "favorites") as? [String: String] ?? [:]
         server = defaults.string(forKey: "xtreamServer") ?? ""
         username = defaults.string(forKey: "xtreamUsername") ?? ""

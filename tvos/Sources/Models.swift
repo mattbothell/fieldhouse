@@ -50,6 +50,10 @@ struct Team: Hashable {
     let logo: URL?
     let score: String?
     let national: Bool
+
+    func with(score newScore: String?) -> Team {
+        Team(id: id, abbr: abbr, name: name, shortName: shortName, color: color, accent: accent, logo: logo, score: newScore ?? score, national: national)
+    }
 }
 
 enum EventState: String { case pre, live = "in", post }
@@ -91,6 +95,44 @@ struct PlayableStream: Hashable, Identifiable {
     let detail: String
     let url: URL
     var id: URL { url }
+
+    /// Picture height the channel's name suggests ("4K", "FHD", "HD", "SD"…), if it says.
+    var qualityHint: Int? { Quality.guess("\(label) \(detail)") }
+}
+
+/// Stream quality: the picture heights people pick from, and reading them from channel names.
+enum Quality {
+    /// Setting values: "auto" or a picture height.
+    static let options: [(value: String, label: String)] = [("auto", "Auto (best without buffering)"), ("2160", "4K"), ("1080", "1080p"), ("720", "720p"), ("480", "SD")]
+
+    static func guess(_ name: String) -> Int? {
+        let n = " \(name.uppercased()) "
+        func has(_ pattern: String) -> Bool { n.range(of: pattern, options: .regularExpression) != nil }
+        if has(#"[^A-Z0-9](4K|UHD|2160P?|8K)[^A-Z0-9]"#) { return 2160 }
+        if has(#"[^A-Z0-9](FHD|1080[PI]?)[^A-Z0-9]"#) { return 1080 }
+        if has(#"[^A-Z0-9](HD|720P?)[^A-Z0-9]"#) { return 720 }
+        if has(#"[^A-Z0-9](SD|480P?|576P?)[^A-Z0-9]"#) { return 480 }
+        return nil
+    }
+
+    /// "1080p", "4K"
+    static func label(_ height: Int) -> String {
+        height >= 2000 ? "4K" : height >= 1000 ? "1080p" : height >= 700 ? "720p" : height >= 500 ? "576p" : "\(height)p"
+    }
+
+    /// Streams in the order to try them for the quality setting. Unlabeled channels count as 720p.
+    static func order(_ streams: [PlayableStream], preference: String) -> [PlayableStream] {
+        let target = Int(preference)
+        return streams.enumerated().sorted { a, b in
+            let qa = a.element.qualityHint ?? 720, qb = b.element.qualityHint ?? 720
+            if qa != qb {
+                guard let target else { return qa > qb }                   // Auto: best first
+                let fa = qa <= target, fb = qb <= target                    // Fixed: closest at or under the choice,
+                return fa != fb ? fa : (fa ? qa > qb : qa < qb)            // then the smallest over it
+            }
+            return a.offset < b.offset
+        }.map(\.element)
+    }
 }
 
 extension Color {

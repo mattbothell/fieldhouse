@@ -105,6 +105,22 @@ enum ESPN {
         }
     }
 
+    /// The game's current score, clock and state, for the score box while it plays.
+    static func liveUpdate(_ ev: SportEvent) async -> SportEvent? {
+        guard let s = try? await json("\(base)\(ev.league.path)/summary?event=\(ev.id)"),
+              let comp = ((s["header"] as? [String: Any])?["competitions"] as? [[String: Any]])?.first else { return nil }
+        let competitors = (comp["competitors"] as? [[String: Any]]) ?? []
+        func score(_ side: String) -> String? { competitors.first { $0["homeAway"] as? String == side }?["score"] as? String }
+        let status = ((comp["status"] as? [String: Any])?["type"] as? [String: Any]) ?? [:]
+        return SportEvent(
+            id: ev.id, league: ev.league, leagueLogo: ev.leagueLogo, title: ev.title, start: ev.start,
+            state: EventState(rawValue: (status["state"] as? String) ?? ev.state.rawValue) ?? ev.state,
+            clock: (status["shortDetail"] as? String) ?? ev.clock,
+            away: ev.away?.with(score: score("away")), home: ev.home?.with(score: score("home")),
+            broadcasts: ev.broadcasts
+        )
+    }
+
     // MARK: Stats
 
     struct Leader: Hashable { let category: String; let away: String?; let home: String? }

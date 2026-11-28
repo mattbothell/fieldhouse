@@ -404,3 +404,6 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
   .view-menu { width: 100%; }
   .view-panel { left: 0; right: 0; width: auto; max-width: none; }
 }
+/* Multi-view: like the Apple TV score box, scores show with the controls, not over the picture all the time. */
+.mv-bottom .score-bar, .mv-bottom .mv-status { transition: opacity 0.2s; }
+.mv-tile:not(:hover) .mv-bottom .score-bar, .mv-tile:not(:hover) .mv-bottom .mv-status { opacity: 0; }

@@ -32,9 +32,13 @@ struct GamePlayer: View {
             }
             do {
                 let channels = try await Xtream.channels(server: settings.server, username: settings.username, password: settings.password)
-                var streams = Xtream.matches(channels, for: event).map { PlayableStream(label: $0.name, detail: $0.group, url: $0.url) }
-                // The stream watched last time for this game goes first.
-                if let last = settings.lastStreams[event.id], let i = streams.firstIndex(where: { $0.url.absoluteString == last }) {
+                var streams = Quality.order(
+                    Xtream.matches(channels, for: event).map { PlayableStream(label: $0.name, detail: $0.group, url: $0.url) },
+                    preference: settings.quality
+                )
+                // The stream watched last time for this game goes first, if it's as good a match for the quality setting.
+                if let last = settings.lastStreams[event.id], let i = streams.firstIndex(where: { $0.url.absoluteString == last }),
+                   (streams[i].qualityHint ?? 720) == (streams.first?.qualityHint ?? 720) {
                     streams.insert(streams.remove(at: i), at: 0)
                 }
                 if streams.isEmpty {
@@ -61,6 +65,7 @@ struct PlayerScreen: UIViewControllerRepresentable {
         let model = context.coordinator
         let vc = AVPlayerViewController()
         vc.player = model.player
+        vc.delegate = model
         vc.appliesPreferredDisplayCriteriaAutomatically = true
 
         var panels: [UIViewController] = [panel(SourcesPanel(model: model), title: "Sources")]
@@ -70,8 +75,8 @@ struct PlayerScreen: UIViewControllerRepresentable {
         }
         vc.customInfoViewControllers = panels
 
-        if let ev = request.event {
-            let bug = UIHostingController(rootView: ScoreBug(model: model, event: ev).environmentObject(settings))
+        if request.event != nil {
+            let bug = UIHostingController(rootView: ScoreBug(model: model).environmentObject(settings))
             bug.view.backgroundColor = .clear
             bug.view.translatesAutoresizingMaskIntoConstraints = false
             vc.contentOverlayView?.addSubview(bug.view)
@@ -104,19 +109,31 @@ struct PlayerScreen: UIViewControllerRepresentable {
 
 /// Picks and switches streams: auto-select tries them one at a time (never two at
 /// once, since many IPTV accounts allow a single connection) and keeps the first
-/// that plays within 12 seconds; a stream that keeps buffering is swapped out.
+/// that plays within 12 seconds; a stream that keeps buffering is swapped out. With
+/// quality on Auto, buffering steps down to the next lower-quality source.
 @MainActor
-final class PlaybackModel: ObservableObject {
+final class PlaybackModel: NSObject, ObservableObject, AVPlayerViewControllerDelegate {
     static let quickStart: TimeInterval = 12
     static let placeholderSeconds: Double = 60
+    static let scoreRefresh: Duration = .seconds(20)
 
     let player = AVPlayer()
     let request: PlayRequest
     private let settings: AppSettings
     @Published private(set) var current: PlayableStream?
     @Published private(set) var note = ""
+    /// The game as of the last score refresh.
+    @Published private(set) var event: SportEvent?
+    /// The remote's controls (or the info panel) are on screen.
+    @Published private(set) var controlsVisible = false
+    /// Picture height actually playing, e.g. 1080
+    @Published private(set) var height: Int? = nil
+    @Published private(set) var bitrate: Double? = nil
     private var bad = Set<URL>()
+    /// Measured picture height per stream, once it has played.
+    private var measured: [URL: Int] = [:]
     private var startTimer: Task<Void, Never>?
+    private var scoreTask: Task<Void, Never>?
     private var observers: [NSKeyValueObservation] = []
     private var notes: [NSObjectProtocol] = []
     private var stalls: [Date] = []
@@ -125,15 +142,39 @@ final class PlaybackModel: ObservableObject {
     init(request: PlayRequest, settings: AppSettings) {
         self.request = request
         self.settings = settings
+        self.event = request.event
     }
 
     var streams: [PlayableStream] { request.streams }
 
+    func quality(of stream: PlayableStream) -> Int? { measured[stream.url] ?? stream.qualityHint }
+
+    var resolutionText: String {
+        guard let height else { return "" }
+        return Quality.label(height) + (bitrate.map { String(format: " · %.1f Mbps", $0 / 1_000_000) } ?? "")
+    }
+
     func start() {
         if let first = request.streams.first { play(first, auto: settings.autoSelect && request.streams.count > 1) }
+        // Keep the score box current while the game plays.
+        if request.event != nil {
+            scoreTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    guard let self, let ev = self.event else { return }
+                    if let fresh = await ESPN.liveUpdate(ev) { self.event = fresh }
+                    if self.event?.state == .post { return }
+                    try? await Task.sleep(for: Self.scoreRefresh)
+                }
+            }
+        }
+    }
+
+    nonisolated func playerViewController(_ playerViewController: AVPlayerViewController, willTransitionToVisibilityOfTransportBar visible: Bool, with coordinator: AVPlayerViewControllerAnimationCoordinator) {
+        Task { @MainActor in self.controlsVisible = visible }
     }
 
     func stop() {
+        scoreTask?.cancel()
         startTimer?.cancel()
         player.pause()
         player.replaceCurrentItem(with: nil)
@@ -150,9 +191,15 @@ final class PlaybackModel: ObservableObject {
         stalls.removeAll()
         started = false
         current = stream
+        height = nil
+        bitrate = nil
 
         let asset = AVURLAsset(url: stream.url, options: [AVURLAssetHTTPUserAgentKey: Xtream.userAgent])
         let item = AVPlayerItem(asset: asset)
+        // A fixed quality also caps adaptive streams that offer several.
+        if let target = Int(settings.quality) {
+            item.preferredMaximumResolution = CGSize(width: target * 16 / 9, height: target)
+        }
         var meta: [AVMetadataItem] = []
         let title = AVMutableMetadataItem()
         title.identifier = .commonIdentifierTitle
@@ -180,6 +227,19 @@ final class PlaybackModel: ObservableObject {
         })
         notes.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemPlaybackStalled, object: item, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.stalled() }
+        })
+        // What's actually playing: picture size and bitrate.
+        observers.append(item.observe(\.presentationSize, options: [.new]) { [weak self] it, _ in
+            let h = Int(it.presentationSize.height)
+            Task { @MainActor in
+                guard let self, h > 0 else { return }
+                self.height = h
+                self.measured[stream.url] = h
+            }
+        })
+        notes.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemNewAccessLogEntry, object: item, queue: .main) { [weak self] n in
+            let rate = (n.object as? AVPlayerItem)?.accessLog()?.events.last?.indicatedBitrate
+            Task { @MainActor in if let rate, rate > 0 { self?.bitrate = rate } }
         })
 
         if auto {
@@ -212,13 +272,21 @@ final class PlaybackModel: ObservableObject {
     }
 
     private func stalled() {
-        guard settings.switchWhenBuffering, started, let current else { return }
+        let autoQuality = settings.quality == "auto"
+        guard settings.switchWhenBuffering || autoQuality, started, let current else { return }
         let now = Date()
         stalls = stalls.filter { now.timeIntervalSince($0) < 60 } + [now]
-        guard stalls.count >= 4, let next = streams.first(where: { $0.url != current.url && !bad.contains($0.url) }) else { return }
+        guard stalls.count >= 4 else { return }
+        let others = streams.filter { $0.url != current.url && !bad.contains($0.url) }
+        // Auto quality steps down to the best source below this one; otherwise any other source.
+        let here = quality(of: current) ?? 720
+        let lower = others.filter { (quality(of: $0) ?? 720) < here }.max { (quality(of: $0) ?? 720) < (quality(of: $1) ?? 720) }
+        guard let next = autoQuality ? (lower ?? (settings.switchWhenBuffering ? others.first : nil)) : others.first else { return }
         bad.insert(current.url)
         play(next, auto: true)
-        note = "Switched to \(next.label) because \(current.label) kept buffering."
+        note = autoQuality && lower != nil
+            ? "Stepped down to \(next.label) because \(current.label) kept buffering."
+            : "Switched to \(next.label) because \(current.label) kept buffering."
     }
 
     func choose(_ stream: PlayableStream) {
@@ -231,13 +299,13 @@ final class PlaybackModel: ObservableObject {
 
 // MARK: Overlays and info panel tabs
 
+/// The game's score, shown with the remote's controls and info panel, not over the picture all the time.
 struct ScoreBug: View {
     @EnvironmentObject private var settings: AppSettings
     @ObservedObject var model: PlaybackModel
-    let event: SportEvent
 
     var body: some View {
-        if settings.scoresOn, event.hasScore, let a = event.away, let h = event.home {
+        if settings.scoresOn, let event = model.event, event.hasScore, let a = event.away, let h = event.home {
             HStack(spacing: 18) {
                 Text(a.abbr).foregroundStyle(Color.fhMuted)
                 Text(a.score ?? "").font(.system(size: 46, weight: .heavy))
@@ -248,6 +316,8 @@ struct ScoreBug: View {
             .font(.system(size: 32, weight: .bold))
             .padding(.horizontal, 22).padding(.vertical, 12)
             .background(Color.fhBackground.opacity(0.82), in: RoundedRectangle(cornerRadius: 16))
+            .opacity(model.controlsVisible ? 1 : 0)
+            .animation(.easeInOut(duration: 0.3), value: model.controlsVisible)
         }
     }
 }
@@ -257,6 +327,14 @@ struct SourcesPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 24) {
+                if !model.resolutionText.isEmpty {
+                    Text("Playing in \(model.resolutionText)").bold()
+                }
+                Text("Quality: \(Quality.options.first { $0.value == AppSettings.shared.quality }?.label ?? "Auto") · change it in Settings")
+                    .foregroundStyle(Color.fhMuted)
+            }
+            .font(.callout)
             if !model.note.isEmpty { Text(model.note).foregroundStyle(Color.fhText2) }
             ScrollView(.horizontal) {
                 HStack(spacing: 40) {
@@ -266,7 +344,8 @@ struct SourcesPanel: View {
                                 Text(s.url == model.current?.url ? "● NOW PLAYING" : "SOURCE \(i + 1)").font(.caption.bold())
                                     .foregroundStyle(s.url == model.current?.url ? .green : Color.fhMuted)
                                 Text(s.label).font(.headline).lineLimit(1)
-                                Text(s.detail).font(.caption).foregroundStyle(Color.fhMuted).lineLimit(1)
+                                Text([model.quality(of: s).map(Quality.label), s.detail.isEmpty ? nil : s.detail].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(Color.fhMuted).lineLimit(1)
                             }
                             .frame(width: 420, alignment: .leading)
                             .padding(22)

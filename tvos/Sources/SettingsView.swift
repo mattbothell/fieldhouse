@@ -15,10 +15,13 @@ struct SettingsView: View {
                     Toggle("Live scores", isOn: $settings.scoresOn)
                     Toggle("Auto-select stream", isOn: $settings.autoSelect)
                     Toggle("Switch streams when buffering", isOn: $settings.switchWhenBuffering)
+                    Picker("Stream quality", selection: $settings.quality) {
+                        ForEach(Quality.options, id: \.value) { Text($0.label).tag($0.value) }
+                    }
                 } header: {
                     Text("Viewing")
                 } footer: {
-                    Text("With scores off, nothing that gives away a result is shown. Auto-select plays the first stream that starts within 12 seconds.")
+                    Text("With scores off, nothing that gives away a result is shown. Auto-select plays the first stream that starts within 12 seconds. Stream quality picks among a game's sources by the quality in their names; Auto starts with the best and steps down if it keeps buffering.")
                 }
 
                 Section {

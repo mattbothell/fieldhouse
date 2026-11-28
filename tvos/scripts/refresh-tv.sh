@@ -29,7 +29,7 @@ if [[ "${1:-}" != "--force" && -f "$LAST" ]]; then
   fi
 fi
 
-if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -q "connected"; then
+if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qE "connected|available"; then
   log "The Apple TV isn't reachable right now (off, asleep or away from this network). Will try again tomorrow."
   exit 1
 fi
