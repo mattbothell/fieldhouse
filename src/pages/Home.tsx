@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { EventCard } from '../components/EventCard';
 import { dayTitle } from '../format';
 import { SPORT_FILTERS } from '../leagues';
-import { dayFromToday, fetchDay } from '../schedule';
+import { byStatus, dayFromToday, fetchDay } from '../schedule';
 import type { LeagueGroup, Sport, SportEvent } from '../types';
 import { involvesFavorite, useFavorites } from '../favorites';
 import { FavoritesPicker, Star } from '../components/FavoritesPicker';
@@ -70,7 +70,7 @@ export function Home() {
   const favKeys = new Set(WEB ? [] : favs.map((f) => f.key));
   const favGames: SportEvent[] = byLeague
     .flatMap((g) => g.events.filter((e) => involvesFavorite(e, favKeys)))
-    .sort((a, b) => a.start.localeCompare(b.start));
+    .sort(byStatus);
   const visible = favGames.length
     ? byLeague.map((g) => ({ ...g, events: g.events.filter((e) => !involvesFavorite(e, favKeys)) })).filter((g) => g.events.length)
     : byLeague;

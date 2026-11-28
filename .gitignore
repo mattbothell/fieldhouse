@@ -16,3 +16,7 @@ dist-web/
 .dev.vars
 cloud/ADMIN-TEMP-PASSWORD.txt
 cloud/.local-admin-password.txt
+
+# Apple TV build output
+tvos/build/
+tvos/**/xcuserdata/

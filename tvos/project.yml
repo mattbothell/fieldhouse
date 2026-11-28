@@ -1,0 +1,36 @@
+# Fieldhouse for Apple TV. Generate the Xcode project with:
+#   cd tvos && xcodegen
+name: FieldhouseTV
+options:
+  bundleIdPrefix: com.mattbothell
+  deploymentTarget:
+    tvOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Matthew Bothell (Personal Team)
+    DEVELOPMENT_TEAM: 35P78Y62GS
+targets:
+  FieldhouseTV:
+    type: application
+    platform: tvOS
+    sources: [Sources, Resources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mattbothell.fieldhouse.tv
+        PRODUCT_NAME: Fieldhouse
+        ASSETCATALOG_COMPILER_APPICON_NAME: App Icon & Top Shelf Image
+        INFOPLIST_KEY_CFBundleDisplayName: Fieldhouse
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Fieldhouse
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        # Most IPTV services and many add-ons use plain http. (Don't add the narrower
+        # NSAllowsArbitraryLoadsForMedia: when it's present, Apple ignores this one.)
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true

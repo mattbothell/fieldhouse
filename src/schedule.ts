@@ -81,6 +81,13 @@ function toEvent(e: any, league: League, leagueLogo: string): SportEvent {
 const index = new Map<string, SportEvent>();
 const dayCache = new Map<string, { at: number; groups: LeagueGroup[] }>();
 
+const STATE_ORDER = { in: 0, pre: 1, post: 2 } as const;
+
+/** Live games first, then upcoming, then finished; by start time within each. */
+export function byStatus(a: SportEvent, b: SportEvent): number {
+  return STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.start.localeCompare(b.start);
+}
+
 export function eventKey(ev: SportEvent): string {
   return `${ev.league.key}:${ev.id}`;
 }
@@ -104,7 +111,7 @@ export async function fetchDay(day: Date, { fresh = false } = {}): Promise<Leagu
   const groups: LeagueGroup[] = [];
   results.forEach((r, i) => {
     if (r.status !== 'fulfilled' || !r.value.length) return;
-    const events = r.value.sort((a, b) => a.start.localeCompare(b.start));
+    const events = r.value.sort(byStatus);
     events.forEach((ev) => index.set(eventKey(ev), ev));
     groups.push({ league: LEAGUES[i], events });
   });

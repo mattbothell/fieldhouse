@@ -1,0 +1,349 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		248561112AE56C9BC4DC526E /* Xtream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64468766F9AB48176E5006FC /* Xtream.swift */; };
+		422D20ECCBC302B84CAA8032 /* FieldhouseTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D799313B65D3B4EA58D910 /* FieldhouseTVApp.swift */; };
+		7EAA5A1D51C4D8EC12C1E717 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738EC9C8EEDB5B9E6A6EE799 /* Player.swift */; };
+		83A269F4FE31788262ECE09B /* ESPN.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B021C69ECBE0957DCFF630 /* ESPN.swift */; };
+		857D9F1EF6C65DA4ADFA0B39 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D9DDE1A3C2C2B12A1D604B4E /* Assets.xcassets */; };
+		95B64E068396E1A1DCCF002D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2CA1E616D14F774B8C86592 /* SettingsView.swift */; };
+		E96E5B44502F1FEEED8618C6 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A235278DF8C5E12B6DA34437 /* Models.swift */; };
+		EB4DD207B226E8163B6583D5 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 780B63008EC372CAB09B7BC9 /* Settings.swift */; };
+		F0F1D157B549834E87C0BAE0 /* ScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A08288F840ECF06986A22E /* ScheduleView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		07D799313B65D3B4EA58D910 /* FieldhouseTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldhouseTVApp.swift; sourceTree = "<group>"; };
+		0A85D6C052CE26A61B4F9EB6 /* FieldhouseTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FieldhouseTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		29B021C69ECBE0957DCFF630 /* ESPN.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPN.swift; sourceTree = "<group>"; };
+		40FA225263989AD02A07FACB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		64468766F9AB48176E5006FC /* Xtream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Xtream.swift; sourceTree = "<group>"; };
+		738EC9C8EEDB5B9E6A6EE799 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		780B63008EC372CAB09B7BC9 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		A235278DF8C5E12B6DA34437 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		D2A08288F840ECF06986A22E /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleView.swift; sourceTree = "<group>"; };
+		D2CA1E616D14F774B8C86592 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		D9DDE1A3C2C2B12A1D604B4E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1888175E29BAA576EC16832F /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				29B021C69ECBE0957DCFF630 /* ESPN.swift */,
+				07D799313B65D3B4EA58D910 /* FieldhouseTVApp.swift */,
+				A235278DF8C5E12B6DA34437 /* Models.swift */,
+				738EC9C8EEDB5B9E6A6EE799 /* Player.swift */,
+				D2A08288F840ECF06986A22E /* ScheduleView.swift */,
+				780B63008EC372CAB09B7BC9 /* Settings.swift */,
+				D2CA1E616D14F774B8C86592 /* SettingsView.swift */,
+				64468766F9AB48176E5006FC /* Xtream.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		546659B3FAD2E931BB5FC802 = {
+			isa = PBXGroup;
+			children = (
+				DCC227F1E62AC86434EBD2B7 /* Resources */,
+				1888175E29BAA576EC16832F /* Sources */,
+				59CEF11190C6958502E41D34 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		59CEF11190C6958502E41D34 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0A85D6C052CE26A61B4F9EB6 /* FieldhouseTV.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DCC227F1E62AC86434EBD2B7 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				D9DDE1A3C2C2B12A1D604B4E /* Assets.xcassets */,
+				40FA225263989AD02A07FACB /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		784E974F1303CC8073464588 /* FieldhouseTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5265A73896DE763B188CAF7F /* Build configuration list for PBXNativeTarget "FieldhouseTV" */;
+			buildPhases = (
+				07CDAF3CF4E6D3CD1E4A20D8 /* Sources */,
+				17B26A1FDA655F5DF300AAD5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FieldhouseTV;
+			packageProductDependencies = (
+			);
+			productName = FieldhouseTV;
+			productReference = 0A85D6C052CE26A61B4F9EB6 /* FieldhouseTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AC3D10D6CB7C345F1B3FA4C1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					784E974F1303CC8073464588 = {
+						DevelopmentTeam = 35P78Y62GS;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 2C3DCB8267A34643DE25EBAA /* Build configuration list for PBXProject "FieldhouseTV" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 546659B3FAD2E931BB5FC802;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 59CEF11190C6958502E41D34 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				784E974F1303CC8073464588 /* FieldhouseTV */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		17B26A1FDA655F5DF300AAD5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				857D9F1EF6C65DA4ADFA0B39 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		07CDAF3CF4E6D3CD1E4A20D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				83A269F4FE31788262ECE09B /* ESPN.swift in Sources */,
+				422D20ECCBC302B84CAA8032 /* FieldhouseTVApp.swift in Sources */,
+				E96E5B44502F1FEEED8618C6 /* Models.swift in Sources */,
+				7EAA5A1D51C4D8EC12C1E717 /* Player.swift in Sources */,
+				F0F1D157B549834E87C0BAE0 /* ScheduleView.swift in Sources */,
+				EB4DD207B226E8163B6583D5 /* Settings.swift in Sources */,
+				95B64E068396E1A1DCCF002D /* SettingsView.swift in Sources */,
+				248561112AE56C9BC4DC526E /* Xtream.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		02CC20A899C16CF21778CC64 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Fieldhouse;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mattbothell.fieldhouse.tv;
+				PRODUCT_NAME = Fieldhouse;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		8CCA33780C13FAAF94BB65D7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 35P78Y62GS;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
+		B8854F663430FB0E0A4D00C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 35P78Y62GS;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		D1ACE77C26E3DA451FC03F20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Fieldhouse;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.mattbothell.fieldhouse.tv;
+				PRODUCT_NAME = Fieldhouse;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2C3DCB8267A34643DE25EBAA /* Build configuration list for PBXProject "FieldhouseTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B8854F663430FB0E0A4D00C6 /* Debug */,
+				8CCA33780C13FAAF94BB65D7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5265A73896DE763B188CAF7F /* Build configuration list for PBXNativeTarget "FieldhouseTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1ACE77C26E3DA451FC03F20 /* Debug */,
+				02CC20A899C16CF21778CC64 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AC3D10D6CB7C345F1B3FA4C1 /* Project object */;
+}
