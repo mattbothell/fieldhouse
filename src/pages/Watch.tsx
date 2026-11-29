@@ -117,7 +117,15 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
       <div className="watch">
         <div className="watch-main">
           <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} barExtra={<SwapMenu current={ev} />} />
-          {current ? <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span> : <span className="muted small">{choice.note}</span>}
+          {current ? (
+            <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span>
+          ) : (
+            // No stream yet means no player bar, so Swap game goes here instead.
+            <div className="row-tight between">
+              <span className="muted small">{choice.note}</span>
+              <SwapMenu current={ev} />
+            </div>
+          )}
         </div>
 
         <aside className="watch-side">

@@ -7,6 +7,14 @@ import { dayFromToday, eventKey, fetchDay, findEvent } from './schedule';
 import type { SportEvent } from './types';
 
 export const SWAP_MAX = 3;
+/** A game that hasn't started joins only if it starts within this long. */
+export const SWAP_LEAD_MS = 30 * 60_000;
+
+/** Live, or starting within 30 minutes. */
+export function swappable(ev: SportEvent, now = Date.now()): boolean {
+  if (ev.state === 'in') return true;
+  return ev.state === 'pre' && new Date(ev.start).getTime() - now <= SWAP_LEAD_MS;
+}
 
 let games: SportEvent[] = [];
 const listeners = new Set<() => void>();
@@ -17,7 +25,7 @@ const set = (next: SportEvent[]) => {
 
 /** A game was opened: it goes to the front (a fourth pushes the oldest out). */
 export function rememberGame(ev: SportEvent): void {
-  if (ev.state === 'post') return;
+  if (!swappable(ev)) return;
   set([ev, ...games.filter((g) => eventKey(g) !== eventKey(ev))].slice(0, SWAP_MAX));
 }
 

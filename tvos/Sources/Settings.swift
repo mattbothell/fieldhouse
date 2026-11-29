@@ -37,9 +37,16 @@ final class AppSettings: ObservableObject {
     /// and only remembered, never left playing (accounts often allow one stream).
     @Published private(set) var swapGames: [SportEvent] = []
     static let swapMax = 3
+    /// A game that hasn't started joins only if it starts within this long.
+    static let swapLead: TimeInterval = 30 * 60
+
+    /// Live, or starting within 30 minutes.
+    static func swappable(_ ev: SportEvent, now: Date = Date()) -> Bool {
+        ev.state == .live || (ev.state == .pre && ev.start.timeIntervalSince(now) <= swapLead)
+    }
 
     func rememberGame(_ ev: SportEvent) {
-        guard ev.state != .post else { return }
+        guard Self.swappable(ev) else { return }
         swapGames = Array(([ev] + swapGames.filter { $0.id != ev.id }).prefix(Self.swapMax))
     }
 
