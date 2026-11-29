@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFavorites } from '../favorites';
-import { setScoresShown, useMultiview, useScoresShown } from '../prefs';
+import { setScoresShown, useScoresShown } from '../prefs';
 import { WEB } from '../web';
 import { Star } from './FavoritesPicker';
 
 /**
- * The home page's View menu: live scores on/off, My teams and Multi-view, in one
+ * The home page's View menu: live scores on/off and My teams, in one
  * button so the date row stays uncluttered. The button says when scores are off.
  */
 export function ViewMenu({ onMyTeams }: { onMyTeams: () => void }) {
@@ -13,7 +13,6 @@ export function ViewMenu({ onMyTeams }: { onMyTeams: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const scores = useScoresShown();
   const favs = useFavorites();
-  const mv = useMultiview();
 
   // Close on a click outside or Escape.
   useEffect(() => {
@@ -29,7 +28,6 @@ export function ViewMenu({ onMyTeams }: { onMyTeams: () => void }) {
   }, [open]);
 
   const teamNames = favs.map((f) => f.name.split(' ').slice(-1)[0]);
-  const games = mv.tiles.length;
 
   return (
     <div className="view-menu" ref={box}>
@@ -60,14 +58,6 @@ export function ViewMenu({ onMyTeams }: { onMyTeams: () => void }) {
               {favs.length > 0 && <span className="muted small">{favs.length}</span>}
             </button>
           )}
-          <a className="view-item" role="menuitem" href="#/multiview" onClick={() => setOpen(false)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="7" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /><rect x="13" y="13" width="8" height="7" rx="1.5" /></svg>
-            <span className="stack-xs grow">
-              <span className="source-name">Multi-view</span>
-              <span className="muted small">{games ? `${games} ${games === 1 ? 'game' : 'games'} added` : 'Watch several games at once'}</span>
-            </span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-          </a>
         </div>
       )}
     </div>

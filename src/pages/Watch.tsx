@@ -7,7 +7,9 @@ import { favoriteFrom, toggleFavorite, useFavorites } from '../favorites';
 import { WEB } from '../web';
 import { Thumb } from '../components/Thumb';
 import { startTime, statusLine } from '../format';
-import { addToMultiview, inMultiview, lastStream, MULTIVIEW_MAX, rememberStream, setAutoSelect, setSwitchWhenBuffering, useMultiview, useScoresShown, useStreamPrefs } from '../prefs';
+import { lastStream, rememberStream, setAutoSelect, setSwitchWhenBuffering, useScoresShown, useStreamPrefs } from '../prefs';
+import { SwapMenu } from '../components/SwapMenu';
+import { rememberGame } from '../swap';
 import { QUICK_START_MS, useStreamChoice } from '../sources/useStreamChoice';
 import { useStoreVersion } from '../router';
 import { eventKey, findEvent, liveEvents } from '../schedule';
@@ -50,7 +52,6 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
   const sourcesVersion = useStoreVersion(subscribe);
   const scores = useScoresShown();
   const favs = useFavorites();
-  const mv = useMultiview();
   const { autoSelect, switchWhenBuffering } = useStreamPrefs();
   const key = `${leagueKey}:${id}`;
   const choice = useStreamChoice({
@@ -66,7 +67,11 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
 
   // The page is keyed by game, so this runs once per game.
   useEffect(() => {
-    findEvent(leagueKey, id).then((e) => setEv(e ?? null));
+    findEvent(leagueKey, id).then((e) => {
+      setEv(e ?? null);
+      // Opening a game adds it to Swap game.
+      if (e) rememberGame(e);
+    });
   }, [leagueKey, id]);
 
   useEffect(() => (ev ? findStreams(ev, setGroups) : undefined), [ev, sourcesVersion]);
@@ -111,22 +116,8 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
 
       <div className="watch">
         <div className="watch-main">
-          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} />
-          <div className="row-tight between">
-            {current ? <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span> : <span className="muted small">{choice.note}</span>}
-            {inMultiview(eventKey(ev)) ? (
-              <a className="btn-outline mv-add" href="#/multiview">In multi-view · Open</a>
-            ) : (
-              <button
-                className="btn-outline mv-add"
-                disabled={mv.tiles.length >= MULTIVIEW_MAX}
-                title={mv.tiles.length >= MULTIVIEW_MAX ? `Multi-view is full (${MULTIVIEW_MAX} games)` : undefined}
-                onClick={() => addToMultiview({ title: ev.title, event: eventKey(ev), stream: current ?? undefined })}
-              >
-                Add to multi-view
-              </button>
-            )}
-          </div>
+          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} barExtra={<SwapMenu current={ev} />} />
+          {current ? <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span> : <span className="muted small">{choice.note}</span>}
         </div>
 
         <aside className="watch-side">

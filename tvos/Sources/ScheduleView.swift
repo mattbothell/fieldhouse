@@ -37,11 +37,16 @@ struct ScheduleView: View {
                     if !favorites.isEmpty {
                         EventRow(title: "Your teams", star: true, events: favorites, showLeague: true) { playing = $0 }
                     }
-                    ForEach(groups) { g in
-                        let events = g.events.filter { !settings.involvesFavorite($0) }
-                        if !events.isEmpty {
-                            EventRow(title: g.league.name, star: false, events: events, showLeague: false) { playing = $0 }
+                    let rows = groups.map { g in (g, g.events.filter { !settings.involvesFavorite($0) }) }.filter { !$0.1.isEmpty }
+                    ForEach(Array(rows.enumerated()), id: \.element.0.id) { i, row in
+                        // A heading where More sports and The Ocho begin (only when they have events).
+                        if let cat = row.0.league.category, i == 0 || rows[i - 1].0.league.category != cat {
+                            Text(cat == "ocho" ? "The Ocho" : "More sports")
+                                .font(.system(size: 52, weight: .heavy))
+                                .padding(.horizontal, 80)
+                                .padding(.top, 20)
                         }
+                        EventRow(title: row.0.league.name, star: false, events: row.1, showLeague: false) { playing = $0 }
                     }
                     if groups.isEmpty {
                         Text("No events scheduled on this day.").foregroundStyle(Color.fhMuted).padding(.horizontal, 80)

@@ -1,4 +1,10 @@
-export type Sport = 'football' | 'basketball' | 'baseball' | 'hockey' | 'fighting' | 'soccer';
+export type Sport =
+  | 'football' | 'basketball' | 'baseball' | 'hockey' | 'fighting' | 'soccer'
+  | 'golf' | 'racing' | 'tennis'
+  | 'darts' | 'snooker' | 'table-tennis' | 'handball' | 'aussie-rules' | 'lacrosse' | 'rugby' | 'cricket';
+
+/** Schedule filter groups beyond the main sports. */
+export type Category = 'more' | 'ocho';
 
 export interface League {
   key: string;
@@ -10,6 +16,10 @@ export interface League {
   params?: string;
   /** Background for thumbnails of events without teams */
   color: string;
+  /** "More sports" or "The Ocho"; main sports have none */
+  category?: Category;
+  /** Where the schedule comes from: ESPN (default) or TheSportsDB, where `path` is its sport name */
+  source?: 'espn' | 'tsdb';
 }
 
 export interface Team {

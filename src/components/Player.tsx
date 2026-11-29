@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createEngine, UNAVAILABLE, type Engine, type Kind } from '../player/engines';
 import { claimStream, newSession } from '../player/active';
 import { WEB } from '../web';
@@ -39,6 +39,8 @@ interface Props {
   /** Just the picture: no controls bar, for multi-view tiles. */
   compact?: boolean;
   onEvent?: (event: PlayerEvent) => void;
+  /** Extra controls for the player bar, such as Swap game. */
+  barExtra?: ReactNode;
   /** Report "failed" if nothing is playing this long after a stream starts loading. */
   startTimeoutMs?: number;
 }
@@ -51,7 +53,7 @@ interface Props {
  * In Safari, HLS plays natively instead of through hls.js, because only native
  * playback can be sent to an Apple TV with AirPlay.
  */
-export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs }: Props) {
+export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs, barExtra }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -270,6 +272,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
           />
           <button className="btn-outline live" onClick={() => engine?.goLive()} disabled={!engine}>Go to live</button>
           <span className="muted small truncate grow">{statusText}</span>
+          {barExtra}
           <TrackMenu engine={engine} onChange={() => setTracksVersion((v) => v + 1)} />
           <AirPlayButton videoRef={videoRef} src={src} title={title} headers={headers} needsRelay={needsRelay} formatBlocked={formatBlocked} />
         </div>

@@ -1,4 +1,5 @@
 import { LEAGUES, LEAGUE_BY_KEY } from './leagues';
+import { fetchRemote } from './sources/store';
 import type { EventState, League, LeagueGroup, SportEvent, Team } from './types';
 
 export const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -92,7 +93,38 @@ export function eventKey(ev: SportEvent): string {
   return `${ev.league.key}:${ev.id}`;
 }
 
+// TheSportsDB (free tier) for sports ESPN doesn't carry: darts, snooker, table tennis…
+const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/';
+
+function tsdbState(status: string, start: Date): SportEvent['state'] {
+  if (/finish|^ft$|aet|ended|final|complete/i.test(status)) return 'post';
+  if (/live|progress|^\d+h$|half|session/i.test(status)) return 'in';
+  if (start.getTime() > Date.now()) return 'pre';
+  // Started but no status: assume it's on for a few hours, then over.
+  return Date.now() - start.getTime() < 6 * 3_600_000 ? 'in' : 'post';
+}
+
+async function fetchTsdb(league: League, date: string): Promise<SportEvent[]> {
+  const day = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`;
+  // Its API doesn't allow direct browser requests, so it goes through the local relay.
+  const data = JSON.parse(await fetchRemote(`${TSDB}eventsday.php?d=${day}&s=${encodeURIComponent(league.path)}`, 20000));
+  return ((data.events ?? []) as any[]).map((e) => {
+    const start = new Date(e.strTimestamp ? `${String(e.strTimestamp).replace(/Z?$/, '')}Z` : `${e.dateEvent}T${e.strTime ?? '00:00:00'}Z`);
+    return {
+      id: String(e.idEvent),
+      league,
+      leagueLogo: e.strLeagueBadge ?? '',
+      title: e.strEvent ?? league.name,
+      start: start.toISOString(),
+      state: tsdbState(String(e.strStatus ?? ''), start),
+      clock: e.strProgress ?? '',
+      broadcasts: e.strTVStation ? [String(e.strTVStation)] : [],
+    };
+  });
+}
+
 async function fetchLeague(league: League, date: string): Promise<SportEvent[]> {
+  if (league.source === 'tsdb') return fetchTsdb(league, date);
   const query = `dates=${date}${league.params ? `&${league.params}` : ''}`;
   const res = await fetch(`${ESPN}${league.path}/scoreboard?${query}`);
   if (!res.ok) throw new Error(`${league.name}: ${res.status}`);

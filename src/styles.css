@@ -407,3 +407,16 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
 /* Multi-view: like the Apple TV score box, scores show with the controls, not over the picture all the time. */
 .mv-bottom .score-bar, .mv-bottom .mv-status { transition: opacity 0.2s; }
 .mv-tile:not(:hover) .mv-bottom .score-bar, .mv-tile:not(:hover) .mv-bottom .mv-status { opacity: 0; }
+
+/* Swap game (player bar) */
+.swap { position: relative; flex: none; }
+.swap-btn { display: flex; align-items: center; gap: 8px; height: 40px; color: var(--text); font-weight: 600; }
+.swap-btn.on { border-color: var(--accent); }
+.swap-panel { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 20; width: 380px; max-width: calc(100vw - 32px); padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 4px; }
+.swap-panel .field-label { padding: 6px 10px; }
+.swap-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--text); text-decoration: none; min-height: 56px; }
+.swap-item:hover { background: var(--line); }
+.swap-item.on { background: var(--surface-on); outline: 1px solid #2E5566; cursor: default; }
+.swap-thumb { width: 96px; flex: none; }
+.swap-thumb .live-badge { display: none; }
+.swap-now { flex: none; font-size: 11px; font-weight: 700; color: var(--ok); }

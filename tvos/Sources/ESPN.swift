@@ -90,6 +90,10 @@ enum ESPN {
         return await withTaskGroup(of: (Int, LeagueGroup?).self) { group in
             for (i, league) in League.all.enumerated() {
                 group.addTask {
+                    if league.tsdb {
+                        let events = await tsdbDay(league, date).sorted(by: SportEvent.byStatus)
+                        return (i, events.isEmpty ? nil : LeagueGroup(league: league, events: events))
+                    }
                     let query = "dates=\(ymd)" + (league.params.isEmpty ? "" : "&\(league.params)")
                     guard let data = try? await json("\(base)\(league.path)/scoreboard?\(query)") else { return (i, nil) }
                     let logoText = (((data["leagues"] as? [[String: Any]])?.first?["logos"] as? [[String: Any]])?.first?["href"] as? String)
@@ -119,6 +123,38 @@ enum ESPN {
             away: ev.away?.with(score: score("away")), home: ev.home?.with(score: score("home")),
             broadcasts: ev.broadcasts
         )
+    }
+
+    // MARK: TheSportsDB (darts, snooker, table tennis, handball, cricket)
+
+    private static let tsdbTime: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f
+    }()
+
+    private static func tsdbDay(_ league: League, _ date: Date) async -> [SportEvent] {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        let sport = league.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? league.path
+        guard let data = try? await json("https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=\(f.string(from: date))&s=\(sport)") else { return [] }
+        return ((data["events"] as? [[String: Any]]) ?? []).map { e in
+            let stamp = ((e["strTimestamp"] as? String) ?? "").replacingOccurrences(of: "Z", with: "")
+            let start = tsdbTime.date(from: String(stamp.prefix(19))) ?? .distantFuture
+            let status = (e["strStatus"] as? String) ?? ""
+            let state: EventState
+            if status.range(of: #"finish|^ft$|aet|ended|final|complete"#, options: [.regularExpression, .caseInsensitive]) != nil { state = .post }
+            else if status.range(of: #"live|progress|^\d+h$|half|session"#, options: [.regularExpression, .caseInsensitive]) != nil { state = .live }
+            else if start > Date() { state = .pre }
+            else { state = Date().timeIntervalSince(start) < 6 * 3600 ? .live : .post }
+            return SportEvent(
+                id: "\(e["idEvent"] ?? "")", league: league, leagueLogo: (e["strLeagueBadge"] as? String).flatMap(URL.init),
+                title: (e["strEvent"] as? String) ?? league.name, start: start, state: state,
+                clock: (e["strProgress"] as? String) ?? "", away: nil, home: nil,
+                broadcasts: (e["strTVStation"] as? String).map { [$0] } ?? []
+            )
+        }
     }
 
     // MARK: Stats

@@ -33,6 +33,26 @@ final class AppSettings: ObservableObject {
         lastStreams = defaults.dictionary(forKey: "lastStreams") as? [String: String] ?? [:]
     }
 
+    /// Swap game: the last few games opened, newest first. Kept for this session only,
+    /// and only remembered, never left playing (accounts often allow one stream).
+    @Published private(set) var swapGames: [SportEvent] = []
+    static let swapMax = 3
+
+    func rememberGame(_ ev: SportEvent) {
+        guard ev.state != .post else { return }
+        swapGames = Array(([ev] + swapGames.filter { $0.id != ev.id }).prefix(Self.swapMax))
+    }
+
+    /// Re-checks each game and drops the ones that have ended.
+    func dropFinishedGames() async {
+        var kept: [SportEvent] = []
+        for g in swapGames {
+            let fresh = await ESPN.liveUpdate(g) ?? g
+            if fresh.state != .post { kept.append(fresh) }
+        }
+        if kept.map(\.id) != swapGames.map(\.id) || kept.map(\.state) != swapGames.map(\.state) { swapGames = kept }
+    }
+
     var hasLogin: Bool { !server.isEmpty && !username.isEmpty && !password.isEmpty }
 
     func isFavorite(_ ev: SportEvent, _ team: Team) -> Bool { favorites[ev.favoriteKey(team)] != nil }

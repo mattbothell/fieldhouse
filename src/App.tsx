@@ -3,7 +3,6 @@ import { Admin } from './pages/Admin';
 import { Cast } from './pages/Cast';
 import { Channels } from './pages/Channels';
 import { Home } from './pages/Home';
-import { Multiview } from './pages/Multiview';
 import { Sources } from './pages/Sources';
 import { Watch } from './pages/Watch';
 import { useRoute } from './router';
@@ -15,14 +14,12 @@ function Page() {
   if (page === 'cast' && query.get('src')) return <Cast src={query.get('src')!} title={query.get('title') ?? ''} />;
   if (page === 'sources') return <Sources />;
   if (page === 'channels') return <Channels />;
-  if (page === 'multiview') return <Multiview />;
   if (page === 'admin') return <Admin />;
   return <Home />;
 }
 
 const NAV: { key: string; label: string; href: string; icon: string }[] = [
   { key: '', label: 'Schedule', href: '#/', icon: 'M4 6h16M4 12h16M4 18h10' },
-  { key: 'multiview', label: 'Multi-view', href: '#/multiview', icon: 'M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z' },
   { key: 'channels', label: 'Channels', href: '#/channels', icon: 'M3 7h18v12H3zM8 3l4 4 4-4' },
   { key: 'sources', label: 'Sources', href: '#/sources', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10' },
 ];

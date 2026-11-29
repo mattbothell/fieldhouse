@@ -2,19 +2,25 @@ import AVKit
 import Combine
 import SwiftUI
 
-/// Opening a game: find its streams on the IPTV account, then play.
+/// Opening a game: find its streams on the IPTV account, then play. Swap game
+/// switches to another recent game in place; the one left behind stops streaming.
 struct GamePlayer: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
-    let event: SportEvent
+    @State private var event: SportEvent
     @State private var request: PlayRequest? = nil
     @State private var problem: String? = nil
+
+    init(event: SportEvent) {
+        _event = State(initialValue: event)
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let request {
-                PlayerScreen(request: request).ignoresSafeArea()
+                // A new id per game makes a new player, so the previous game's stream is fully closed.
+                PlayerScreen(request: request, onSwap: { swapTo($0) }).id(request.id).ignoresSafeArea()
             } else if let problem {
                 VStack(spacing: 30) {
                     Text(event.title).font(.system(size: 56, weight: .bold))
@@ -25,7 +31,8 @@ struct GamePlayer: View {
                 ProgressView("Looking for streams…")
             }
         }
-        .task {
+        .task(id: event.id) {
+            settings.rememberGame(event)
             guard settings.hasLogin else {
                 problem = "Sign in to your IPTV service in Settings, and its channels showing this game will play here."
                 return
@@ -36,9 +43,8 @@ struct GamePlayer: View {
                     Xtream.matches(channels, for: event).map { PlayableStream(label: $0.name, detail: $0.group, url: $0.url) },
                     preference: settings.quality
                 )
-                // The stream watched last time for this game goes first, if it's as good a match for the quality setting.
-                if let last = settings.lastStreams[event.id], let i = streams.firstIndex(where: { $0.url.absoluteString == last }),
-                   (streams[i].qualityHint ?? 720) == (streams.first?.qualityHint ?? 720) {
+                // The stream watched last time for this game goes first, so swapping back resumes it.
+                if let last = settings.lastStreams[event.id], let i = streams.firstIndex(where: { $0.url.absoluteString == last }) {
                     streams.insert(streams.remove(at: i), at: 0)
                 }
                 if streams.isEmpty {
@@ -51,6 +57,13 @@ struct GamePlayer: View {
             }
         }
     }
+
+    private func swapTo(_ next: SportEvent) {
+        guard next.id != event.id else { return }
+        request = nil
+        problem = nil
+        event = next
+    }
 }
 
 /// Plays a game or channel full screen with tvOS's own player. Swiping down shows
@@ -58,6 +71,8 @@ struct GamePlayer: View {
 struct PlayerScreen: UIViewControllerRepresentable {
     @EnvironmentObject private var settings: AppSettings
     let request: PlayRequest
+    /// Games only: switch to another recent game.
+    var onSwap: ((SportEvent) -> Void)? = nil
 
     func makeCoordinator() -> PlaybackModel { PlaybackModel(request: request, settings: AppSettings.shared) }
 
@@ -68,7 +83,11 @@ struct PlayerScreen: UIViewControllerRepresentable {
         vc.delegate = model
         vc.appliesPreferredDisplayCriteriaAutomatically = true
 
-        var panels: [UIViewController] = [panel(SourcesPanel(model: model), title: "Sources")]
+        var panels: [UIViewController] = []
+        if let ev = request.event, let onSwap {
+            panels.append(panel(SwapPanel(current: ev, onSwap: onSwap).environmentObject(AppSettings.shared), title: "Swap game"))
+        }
+        panels.append(panel(SourcesPanel(model: model), title: "Sources"))
         if let ev = request.event, ev.away != nil, ev.home != nil {
             panels.append(panel(StatsPanel(event: ev).environmentObject(settings), title: "Stats"))
             panels.append(panel(RosterPanel(event: ev), title: "Roster"))
@@ -387,12 +406,19 @@ struct StatsPanel: View {
                         if !stats.periods.isEmpty {
                             Grid(alignment: .trailing, horizontalSpacing: 26, verticalSpacing: 12) {
                                 GridRow { Text(""); ForEach(stats.periods, id: \.self) { Text($0).foregroundStyle(Color.fhMuted) }; Text("T").foregroundStyle(Color.fhMuted) }
-                                GridRow { Text(event.away?.abbr ?? "").bold(); ForEach(stats.awayLine.indices, id: \.self) { Text(stats.awayLine[$0]) }; Text(event.away?.score ?? "").bold() }
-                                GridRow { Text(event.home?.abbr ?? "").bold(); ForEach(stats.homeLine.indices, id: \.self) { Text(stats.homeLine[$0]) }; Text(event.home?.score ?? "").bold() }
+                                GridRow { TeamTag(team: event.away).bold(); ForEach(stats.awayLine.indices, id: \.self) { Text(stats.awayLine[$0]) }; Text(event.away?.score ?? "").bold() }
+                                GridRow { TeamTag(team: event.home).bold(); ForEach(stats.homeLine.indices, id: \.self) { Text(stats.homeLine[$0]) }; Text(event.home?.score ?? "").bold() }
                             }
                             .focusable()
                         }
                         Grid(alignment: .leading, horizontalSpacing: 30, verticalSpacing: 10) {
+                            // Which column is which team.
+                            GridRow {
+                                TeamTag(team: event.away)
+                                Text("Team stats").foregroundStyle(Color.fhMuted)
+                                TeamTag(team: event.home)
+                            }
+                            .font(.callout.bold())
                             ForEach(stats.teamStats, id: \.self) { s in
                                 GridRow { Text(s.away).bold(); Text(s.label).foregroundStyle(Color.fhMuted); Text(s.home).bold() }
                             }
@@ -402,8 +428,8 @@ struct StatsPanel: View {
                             ForEach(stats.leaders.prefix(4), id: \.self) { l in
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(l.category).font(.caption).foregroundStyle(Color.fhMuted)
-                                    Text("\(event.away?.abbr ?? ""): \(l.away ?? "—")").font(.caption)
-                                    Text("\(event.home?.abbr ?? ""): \(l.home ?? "—")").font(.caption)
+                                    HStack(spacing: 10) { TeamTag(team: event.away); Text(l.away ?? "—") }.font(.caption)
+                                    HStack(spacing: 10) { TeamTag(team: event.home); Text(l.home ?? "—") }.font(.caption)
                                 }
                             }
                         }
@@ -418,6 +444,57 @@ struct StatsPanel: View {
         .padding(.horizontal, 60)
         .task {
             stats = try? await ESPN.stats(for: event)
+        }
+    }
+}
+
+/// Recent games to jump between. Only the one on screen streams.
+struct SwapPanel: View {
+    @EnvironmentObject private var settings: AppSettings
+    let current: SportEvent
+    let onSwap: (SportEvent) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(settings.swapGames.count < 2
+                 ? "Open another game and it will show up here, so you can jump between up to 3 games."
+                 : "Recent games · picks up on the stream you were watching")
+                .foregroundStyle(Color.fhText2)
+            ScrollView(.horizontal) {
+                HStack(spacing: 44) {
+                    ForEach(settings.swapGames) { g in
+                        let watching = g.id == current.id
+                        Button { if !watching { onSwap(g) } } label: {
+                            Thumb(event: g)
+                                .frame(width: 400, height: 225)
+                                .overlay(alignment: .topTrailing) {
+                                    if watching {
+                                        Text("WATCHING").font(.caption2.bold()).padding(.horizontal, 10).padding(.vertical, 4)
+                                            .background(Color.green, in: RoundedRectangle(cornerRadius: 6)).foregroundStyle(.black).padding(12)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.card)
+                        .overlay(alignment: .bottomLeading) {
+                            Text(g.title).font(.headline).lineLimit(1).offset(y: 44)
+                        }
+                    }
+                }
+                .padding(.horizontal, 30).padding(.top, 20).padding(.bottom, 60)
+            }
+        }
+        .padding(.horizontal, 60)
+        .task { await settings.dropFinishedGames() }
+    }
+}
+
+/// A team's abbreviation with its color, to label a column of stats.
+struct TeamTag: View {
+    let team: Team?
+    var body: some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 3).fill(team?.accent ?? .gray).frame(width: 14, height: 14)
+            Text(team?.abbr ?? "")
         }
     }
 }

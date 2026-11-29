@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { EventCard } from '../components/EventCard';
 import { dayTitle } from '../format';
-import { SPORT_FILTERS } from '../leagues';
+import { matchesFilter, SPORT_FILTERS, type SportFilter } from '../leagues';
 import { byStatus, dayFromToday, fetchDay } from '../schedule';
-import type { LeagueGroup, Sport, SportEvent } from '../types';
+import type { LeagueGroup, SportEvent } from '../types';
 import { involvesFavorite, useFavorites } from '../favorites';
 import { FavoritesPicker, Star } from '../components/FavoritesPicker';
 import { ViewMenu } from '../components/ViewMenu';
@@ -40,7 +40,7 @@ function Section({ group }: { group: LeagueGroup }) {
 
 export function Home() {
   const [offset, setOffset] = useState(0);
-  const [sport, setSport] = useState<Sport | 'all'>('all');
+  const [sport, setSport] = useState<SportFilter>('all');
   const [groups, setGroups] = useState<LeagueGroup[] | null>(null);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
@@ -65,7 +65,9 @@ export function Home() {
     };
   }, [offset]);
 
-  const byLeague = (groups ?? []).filter((g) => sport === 'all' || g.league.sport === sport);
+  const byLeague = (groups ?? []).filter((g) => matchesFilter(g.league, sport));
+  // Only offer filters that have events that day.
+  const filters = SPORT_FILTERS.filter((f) => f.key === 'all' || f.key === sport || (groups ?? []).some((g) => matchesFilter(g.league, f.key)));
   // Favorite teams (Mac app only for now): their games go first, in their own section.
   const favKeys = new Set(WEB ? [] : favs.map((f) => f.key));
   const favGames: SportEvent[] = byLeague
@@ -106,7 +108,7 @@ export function Home() {
       </div>
 
       <div className="chips">
-        {SPORT_FILTERS.map((f) => (
+        {filters.map((f) => (
           <button key={f.key} className={sport === f.key ? 'chip on' : 'chip'} onClick={() => setSport(f.key)}>
             {f.label}
           </button>
