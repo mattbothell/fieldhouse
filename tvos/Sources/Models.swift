@@ -19,7 +19,7 @@ struct League: Hashable, Identifiable {
     /// Picker group for favorites: a college favorite covers every college sport.
     var favoriteGroup: String {
         switch key {
-        case "ncaaf", "ncaam", "ncaaw": return "college"
+        case "ncaaf", "ncaam", "ncaaw", "ncaavw", "ncaavm": return "college"
         case "ucl", "worldcup", "friendly": return "soccer"
         default: return key
         }
@@ -53,6 +53,8 @@ struct League: Hashable, Identifiable {
         League(key: "nascar3", name: "NASCAR Truck Series", sport: "racing", path: "racing/nascar-truck", color: "#3A3A3A", category: "more"),
         League(key: "atp", name: "Tennis · ATP", sport: "tennis", path: "tennis/atp", color: "#1B3D6D", category: "more"),
         League(key: "wta", name: "Tennis · WTA", sport: "tennis", path: "tennis/wta", color: "#5B2C83", category: "more"),
+        League(key: "ncaavw", name: "Women's College Volleyball", sport: "volleyball", path: "volleyball/womens-college-volleyball", color: "#2A3B4D", category: "more"),
+        League(key: "ncaavm", name: "Men's College Volleyball", sport: "volleyball", path: "volleyball/mens-college-volleyball", color: "#2A3B4D", category: "more"),
 
         // The Ocho
         League(key: "darts", name: "Darts", sport: "darts", path: "Darts", color: "#1A1A1A", category: "ocho", tsdb: true),

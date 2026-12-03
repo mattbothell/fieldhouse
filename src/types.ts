@@ -1,6 +1,6 @@
 export type Sport =
   | 'football' | 'basketball' | 'baseball' | 'hockey' | 'fighting' | 'soccer'
-  | 'golf' | 'racing' | 'tennis'
+  | 'golf' | 'racing' | 'tennis' | 'volleyball'
   | 'darts' | 'snooker' | 'table-tennis' | 'handball' | 'aussie-rules' | 'lacrosse' | 'rugby' | 'cricket';
 
 /** Schedule filter groups beyond the main sports. */

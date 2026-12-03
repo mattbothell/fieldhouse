@@ -1,9 +1,9 @@
 #!/bin/bash
 # Keeps Fieldhouse installed on the Apple TV with a free Apple ID: apps signed with a
 # free Personal Team stop opening after 7 days, so this rebuilds with a fresh 7-day
-# signature and reinstalls it. Run daily by launchd (see install-refresh.sh); it only
-# does the work when the last refresh is 3 or more days old, so a missed day (Mac
-# asleep, Apple TV unreachable) is retried the next day, well before the 7 days run out.
+# signature and reinstalls it. Run every 2 hours by launchd (see install-refresh.sh); it
+# only does the work when the last refresh is 3 or more days old and the Apple TV is
+# awake, so it catches the TV whenever it's on, well before the 7 days run out.
 #
 #   bash tvos/scripts/refresh-tv.sh           (refresh if due)
 #   bash tvos/scripts/refresh-tv.sh --force   (refresh now)
@@ -29,8 +29,8 @@ if [[ "${1:-}" != "--force" && -f "$LAST" ]]; then
   fi
 fi
 
-if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qE "connected|available"; then
-  log "The Apple TV isn't reachable right now (off, asleep or away from this network). Will try again tomorrow."
+if ! xcrun devicectl list devices 2>/dev/null | grep "$DEVICE" | grep -qwE "connected|available"; then
+  log "The Apple TV isn't reachable right now (off, asleep or away from this network). Will try again in 2 hours."
   exit 1
 fi
 
@@ -53,7 +53,7 @@ fi
 
 log "Installing on the Apple TV…"
 if ! xcrun devicectl device install app --device "$DEVICE" "$DIR/build/Build/Products/Release-appletvos/Fieldhouse.app" >/dev/null; then
-  log "Install failed; will try again tomorrow."
+  log "Install failed; will try again in 2 hours."
   exit 1
 fi
 

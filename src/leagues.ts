@@ -29,6 +29,8 @@ export const LEAGUES: League[] = [
   { key: 'nascar3', name: 'NASCAR Truck Series', sport: 'racing', path: 'racing/nascar-truck', color: '#3A3A3A', category: 'more' },
   { key: 'atp', name: 'Tennis · ATP', sport: 'tennis', path: 'tennis/atp', color: '#1B3D6D', category: 'more' },
   { key: 'wta', name: 'Tennis · WTA', sport: 'tennis', path: 'tennis/wta', color: '#5B2C83', category: 'more' },
+  { key: 'ncaavw', name: "Women's College Volleyball", sport: 'volleyball', path: 'volleyball/womens-college-volleyball', color: '#2A3B4D', category: 'more' },
+  { key: 'ncaavm', name: "Men's College Volleyball", sport: 'volleyball', path: 'volleyball/mens-college-volleyball', color: '#2A3B4D', category: 'more' },
 
   // The Ocho
   { key: 'darts', name: 'Darts', sport: 'darts', path: 'Darts', source: 'tsdb', color: '#1A1A1A', category: 'ocho' },

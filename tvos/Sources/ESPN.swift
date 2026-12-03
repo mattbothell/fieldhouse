@@ -187,7 +187,7 @@ enum ESPN {
         out.awayLine = line("away")
         out.homeLine = line("home")
         let count = max(out.awayLine.count, out.homeLine.count)
-        let regulation = ev.league.sport == "hockey" ? 3 : (ev.league.sport == "soccer" || ev.league.key == "ncaam") ? 2 : ev.league.sport == "baseball" ? 99 : 4
+        let regulation = ev.league.sport == "hockey" ? 3 : (ev.league.sport == "soccer" || ev.league.key == "ncaam") ? 2 : ev.league.sport == "baseball" || ev.league.sport == "volleyball" ? 99 : 4
         out.periods = (0..<count).map { $0 < regulation ? "\($0 + 1)" : ($0 - regulation == 0 ? "OT" : "\($0 - regulation + 1)OT") }
 
         var bySide: [String: [String: String]] = [:]

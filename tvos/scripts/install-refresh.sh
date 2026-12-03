@@ -1,6 +1,7 @@
 #!/bin/bash
-# Schedules refresh-tv.sh to run every day at 4:00 AM (or when the Mac next wakes),
-# and once right away. Log: ~/Library/Logs/fieldhouse-tv-refresh.log
+# Schedules refresh-tv.sh to run every 2 hours (and once right away). It only does
+# the work when a refresh is due and the Apple TV is awake, so checking often means
+# it catches the TV whenever it's on, even if it sleeps overnight. Log: ~/Library/Logs/fieldhouse-tv-refresh.log
 #
 # macOS doesn't let background jobs read the Desktop, so the job works from a copy of
 # the Apple TV project in ~/Library/Application Support/Fieldhouse/tvos. Run this
@@ -32,7 +33,7 @@ cat > "$PLIST" <<EOF
 <dict>
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>/bin/bash</string><string>$SCRIPT</string></array>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StartInterval</key><integer>7200</integer>
   <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>$HOME/Library/Logs/fieldhouse-tv-refresh.log</string>
   <key>StandardErrorPath</key><string>$HOME/Library/Logs/fieldhouse-tv-refresh.log</string>
@@ -40,4 +41,4 @@ cat > "$PLIST" <<EOF
 </plist>
 EOF
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "Auto-refresh on: runs daily at 4:00 AM (or on wake), refreshing every 3 days."
+echo "Auto-refresh on: checks every 2 hours, refreshing every 3 days when the Apple TV is awake."

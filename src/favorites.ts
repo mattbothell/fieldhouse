@@ -24,7 +24,7 @@ export const TEAM_GROUPS: { key: string; label: string; leagues: string[] }[] = 
   { key: 'mlb', label: 'MLB', leagues: ['mlb'] },
   { key: 'nhl', label: 'NHL', leagues: ['nhl'] },
   { key: 'wnba', label: 'WNBA', leagues: ['wnba'] },
-  { key: 'college', label: 'College', leagues: ['ncaaf', 'ncaam', 'ncaaw'] },
+  { key: 'college', label: 'College', leagues: ['ncaaf', 'ncaam', 'ncaaw', 'ncaavw', 'ncaavm'] },
   { key: 'soccer', label: 'Soccer', leagues: ['ucl', 'worldcup', 'friendly'] },
   { key: 'fiba', label: 'FIBA', leagues: ['fiba'] },
 ];

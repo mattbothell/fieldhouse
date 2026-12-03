@@ -109,7 +109,8 @@ function athlete(a: any): Athlete {
 
 function periodLabels(ev: SportEvent, count: number): string[] {
   const sport = ev.league.sport;
-  if (sport === 'baseball') return Array.from({ length: count }, (_, i) => String(i + 1));
+  // Innings and volleyball sets are just numbered, however many there are.
+  if (sport === 'baseball' || sport === 'volleyball') return Array.from({ length: count }, (_, i) => String(i + 1));
   const regulation = sport === 'hockey' ? 3 : sport === 'soccer' || ev.league.key === 'ncaam' ? 2 : 4;
   return Array.from({ length: count }, (_, i) => {
     if (i < regulation) return String(i + 1);
