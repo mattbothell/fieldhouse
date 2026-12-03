@@ -265,3 +265,40 @@ export function GameTabs({ ev, scores, sources }: { ev: SportEvent; scores: bool
     </>
   );
 }
+
+/**
+ * Stats and Roster drawn over the video in full screen (like the Apple TV's
+ * swipe-down panel), on a dark layer so white text stays readable.
+ */
+export function FullscreenGamePanel({ ev, scores, onClose }: { ev: SportEvent; scores: boolean; onClose: () => void }) {
+  const [tab, setTab] = useState<'stats' | 'roster'>(() => (load<Tab>(TAB_KEY, 'stats') === 'roster' ? 'roster' : 'stats'));
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <div className="fs-panel" role="dialog" aria-label="Stats and roster">
+      <div className="fs-panel-head">
+        <div className="tabs fs-tabs" role="tablist">
+          {(['stats', 'roster'] as const).map((key) => (
+            <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'tab on' : 'tab'} onClick={() => setTab(key)}>
+              {key === 'stats' ? 'Stats' : 'Roster'}
+            </button>
+          ))}
+        </div>
+        <button className="fs-close" aria-label="Close" onClick={onClose}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div className="fs-panel-body">
+        {tab === 'stats' && (scores || revealed ? (
+          <StatsPanel ev={ev} />
+        ) : (
+          <div className="hidden-stats">
+            <span className="source-name">Stats are hidden</span>
+            <span className="muted small">Scores are switched off to avoid spoilers, so live stats are hidden too.</span>
+            <button className="btn-outline" onClick={() => setRevealed(true)}>Show stats for this game</button>
+          </div>
+        ))}
+        {tab === 'roster' && <RosterPanel ev={ev} />}
+      </div>
+    </div>
+  );
+}

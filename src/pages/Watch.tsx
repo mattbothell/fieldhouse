@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Player } from '../components/Player';
 import { EulaGate } from '../components/Eula';
-import { GameTabs } from '../components/GameTabs';
+import { FullscreenGamePanel, GameTabs } from '../components/GameTabs';
 import { Star } from '../components/FavoritesPicker';
 import { favoriteFrom, toggleFavorite, useFavorites } from '../favorites';
 import { WEB } from '../web';
@@ -116,7 +116,8 @@ export function Watch({ leagueKey, id }: { leagueKey: string; id: string }) {
 
       <div className="watch">
         <div className="watch-main">
-          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} barExtra={<SwapMenu current={ev} />} />
+          <Player src={current?.url} title={ev.title} headers={current?.headers} forceRelay={current?.forceRelay} onEvent={choice.onEvent} startTimeoutMs={choice.startTimeoutMs} barExtra={<SwapMenu current={ev} />}
+            fullscreenPanel={ev.away?.id && ev.home?.id ? (close) => <FullscreenGamePanel ev={ev} scores={scores} onClose={close} /> : undefined} />
           {current ? (
             <span className="muted small">Now playing: {current.label}{choice.note && ` · ${choice.note}`}</span>
           ) : (

@@ -420,3 +420,23 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
 .swap-thumb { width: 96px; flex: none; }
 .swap-thumb .live-badge { display: none; }
 .swap-now { flex: none; font-size: 11px; font-weight: 700; color: var(--ok); }
+
+/* Player full screen: the whole player, with Fieldhouse's bar along the top (the video's
+   own controls stay at the bottom) and the Stats / Roster panel over the picture. */
+.player:fullscreen { position: relative; display: flex; flex-direction: column; background: #000; width: 100vw; height: 100vh; }
+.player:fullscreen .player-frame { flex: 1; aspect-ratio: auto; border-radius: 0; }
+.player:fullscreen .player-bar { position: absolute; top: 20px; left: 24px; right: 24px; z-index: 6; border: 1px solid var(--line); border-radius: 14px; background: rgba(21, 26, 34, 0.88); transition: opacity 0.25s; }
+.player:fullscreen .swap-panel { bottom: auto; top: calc(100% + 10px); }
+.player:fullscreen .popover, .player:fullscreen .airplay-note { bottom: auto; top: calc(100% + 10px); }
+.player.idle { cursor: none; }
+.player.idle .player-bar { opacity: 0; pointer-events: none; }
+.fs-panel-btn.on { border-color: var(--accent); color: var(--text); }
+.fs-panel { position: absolute; left: 24px; right: 24px; top: 96px; bottom: 76px; z-index: 5; display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; border-radius: 24px; background: rgba(0, 0, 0, 0.62); color: var(--text); }
+.fs-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fs-tabs { width: min(360px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); background: rgba(21, 26, 34, 0.8); }
+.fs-close { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(21, 26, 34, 0.8); color: var(--text); display: flex; align-items: center; justify-content: center; }
+.fs-panel-body { flex: 1; min-height: 0; overflow-y: auto; }
+.fs-panel-body .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+.fs-panel-body .stats > .linescore, .fs-panel-body .stats > .btn-outline, .fs-panel-body .stats > .stack-sm:has(.box-table) { grid-column: 1 / -1; }
+.fs-panel .linescore, .fs-panel .leader-card, .fs-panel .roster-row, .fs-panel .box-table, .fs-panel .hidden-stats, .fs-panel .team-switch button { background: rgba(21, 26, 34, 0.75); }
+.fs-panel .box-table th:first-child, .fs-panel .box-table td:first-child { background: #151A22; }

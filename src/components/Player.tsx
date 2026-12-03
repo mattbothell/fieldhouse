@@ -41,6 +41,8 @@ interface Props {
   onEvent?: (event: PlayerEvent) => void;
   /** Extra controls for the player bar, such as Swap game. */
   barExtra?: ReactNode;
+  /** Drawn over the video in full screen when opened (games: Stats and Roster). */
+  fullscreenPanel?: (close: () => void) => ReactNode;
   /** Report "failed" if nothing is playing this long after a stream starts loading. */
   startTimeoutMs?: number;
 }
@@ -53,8 +55,46 @@ interface Props {
  * In Safari, HLS plays natively instead of through hls.js, because only native
  * playback can be sent to an Apple TV with AirPlay.
  */
-export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs, barExtra }: Props) {
+export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs, barExtra, fullscreenPanel }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Full screen covers the whole player (not just the <video>), so the bar and the
+  // Stats / Roster panel can show over the picture.
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    const onChange = () => {
+      const on = document.fullscreenElement === boxRef.current;
+      setIsFullscreen(on);
+      if (!on) setPanelOpen(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void boxRef.current?.requestFullscreen();
+  };
+  // In full screen, Fieldhouse's controls fade after 3 seconds without moving the mouse.
+  useEffect(() => {
+    if (!isFullscreen) return setIdle(false);
+    let timer: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setIdle(true), 3000);
+    };
+    wake();
+    const box = boxRef.current;
+    box?.addEventListener('mousemove', wake);
+    box?.addEventListener('keydown', wake);
+    return () => {
+      clearTimeout(timer);
+      box?.removeEventListener('mousemove', wake);
+      box?.removeEventListener('keydown', wake);
+    };
+  }, [isFullscreen]);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [message, setMessage] = useState('');
@@ -244,9 +284,9 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
   const statusText = status === 'reconnecting' ? 'Reconnecting…' : viaRelay ? 'Playing through local relay' : 'Direct stream';
 
   return (
-    <div className={compact ? "player compact" : "player"}>
-      <div className="player-frame">
-        <video ref={videoRef} controls={!compact} muted={muted} playsInline x-webkit-airplay="allow" />
+    <div ref={boxRef} className={['player', compact && 'compact', isFullscreen && idle && !panelOpen && 'idle'].filter(Boolean).join(' ')}>
+      <div className="player-frame" onDoubleClick={compact ? undefined : toggleFullscreen}>
+        <video ref={videoRef} controls={!compact} controlsList="nofullscreen" muted={muted} playsInline x-webkit-airplay="allow" />
         {!src && (
           <div className="player-empty">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
@@ -260,6 +300,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
           </div>
         )}
         {src && <AirPlayOverlay />}
+        {isFullscreen && panelOpen && fullscreenPanel?.(() => setPanelOpen(false))}
       </div>
       {src && !compact && (
         <div className="player-bar">
@@ -272,9 +313,19 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
           />
           <button className="btn-outline live" onClick={() => engine?.goLive()} disabled={!engine}>Go to live</button>
           <span className="muted small truncate grow">{statusText}</span>
+          {isFullscreen && fullscreenPanel && (
+            <button className={panelOpen ? 'btn-outline fs-panel-btn on' : 'btn-outline fs-panel-btn'} aria-pressed={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
+              Stats &amp; roster
+            </button>
+          )}
           {barExtra}
           <TrackMenu engine={engine} onChange={() => setTracksVersion((v) => v + 1)} />
           <AirPlayButton videoRef={videoRef} src={src} title={title} headers={headers} needsRelay={needsRelay} formatBlocked={formatBlocked} />
+          <button className="skip-btn" aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'} title={isFullscreen ? 'Exit full screen (Esc)' : 'Full screen (or double-click the video)'} onClick={toggleFullscreen}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d={isFullscreen ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+            </svg>
+          </button>
         </div>
       )}
     </div>
