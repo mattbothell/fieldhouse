@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { acceptEula, fetchEula, useMe, type Eula } from '../account';
+import { WEB } from '../web';
 
 /** The user agreement, shown before someone can add their first source. */
 export function EulaDialog({ onClose }: { onClose: () => void }) {
@@ -36,8 +37,8 @@ export function EulaDialog({ onClose }: { onClose: () => void }) {
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="eula-title">
         <div className="stack-xs">
-          <h2 id="eula-title" className="modal-title">Before you add sources</h2>
-          <span className="muted small">Read and accept the Fieldhouse user agreement to add add-ons, IPTV logins, playlists and stream links.</span>
+          <h2 id="eula-title" className="modal-title">{WEB ? 'Before you download' : 'Before you add sources'}</h2>
+          <span className="muted small">{WEB ? 'Read and accept the Fieldhouse user agreement to download the apps.' : 'Read and accept the Fieldhouse user agreement to add add-ons, IPTV logins, playlists and stream links.'}</span>
         </div>
         <div className="eula-text">
           {!eula && !error && <span className="muted">Loading…</span>}

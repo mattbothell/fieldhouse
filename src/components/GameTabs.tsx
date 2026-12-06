@@ -223,13 +223,14 @@ function RosterPanel({ ev }: { ev: SportEvent }) {
  * The game page's side panel: the stream sources, then live stats and both rosters
  * for games between two teams. Stats follow the scores switch, to avoid spoilers.
  */
-export function GameTabs({ ev, scores, sources }: { ev: SportEvent; scores: boolean; sources: ReactNode }) {
+export function GameTabs({ ev, scores, sources }: { ev: SportEvent; scores: boolean; sources: ReactNode | null }) {
   const hasTeams = !!(ev.away?.id && ev.home?.id);
   const { autoSelect } = useStreamPrefs();
   // Opens on the tab used last, except that without auto-select you need to pick
   // a stream, so it always opens on Sources.
   const [tab, setTabState] = useState<Tab>(() => {
     const last = load<Tab>(TAB_KEY, 'sources');
+    if (!sources) return last === 'roster' ? 'roster' : 'stats';
     return autoSelect && hasTeams && (last === 'stats' || last === 'roster') ? last : 'sources';
   });
   const setTab = (next: Tab) => {
@@ -237,7 +238,9 @@ export function GameTabs({ ev, scores, sources }: { ev: SportEvent; scores: bool
     saveQuietly(TAB_KEY, next);
   };
   const [revealed, setRevealed] = useState(false);
-  const tabs: [Tab, string][] = hasTeams ? [['sources', 'Sources'], ['stats', 'Stats'], ['roster', 'Roster']] : [['sources', 'Sources']];
+  const tabs: [Tab, string][] = (hasTeams ? [['sources', 'Sources'], ['stats', 'Stats'], ['roster', 'Roster']] : [['sources', 'Sources']] as [Tab, string][])
+    .filter(([key]) => sources || key !== 'sources') as [Tab, string][];
+  if (!sources && !hasTeams) return <p className="muted">Stats and rosters are only kept for games between two teams.</p>;
 
   return (
     <>

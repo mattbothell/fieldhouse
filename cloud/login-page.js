@@ -16,7 +16,7 @@ export function loginPage(view, user) {
   const views = {
     login: `
       <form data-view="login" data-action="/auth/login">
-        <div class="head"><h1>Sign in</h1><p>Fieldhouse is invite only.</p></div>
+        <div class="head"><h1>Login to download</h1><p>The schedule is free to browse. The Fieldhouse apps are for approved members.</p></div>
         ${field('username', 'Username', 'text', 'autocomplete="username" autocapitalize="none" required autofocus')}
         ${field('password', 'Password', 'password', 'autocomplete="current-password" required')}
         <p class="error" role="alert"></p>
@@ -65,7 +65,7 @@ export function loginPage(view, user) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0E13">
 <meta name="robots" content="noindex, nofollow">
-<title>Fieldhouse · Sign in</title>
+<title>Fieldhouse · Login to download</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
@@ -104,7 +104,7 @@ footer { color: #6B7480; font-size: 12px; }
 <body>
 <div class="brand">${LOGO}<span>FIELDHOUSE</span></div>
 <main>${views[view] ?? views.login}</main>
-<footer>fieldhousetv.app</footer>
+<footer><a href="/" style="color:#9AA4B2">← Back to the schedule</a></footer>
 <script>
 document.querySelectorAll('form[data-action]').forEach((form) => {
   const error = form.querySelector('.error');
@@ -127,7 +127,7 @@ document.querySelectorAll('form[data-action]').forEach((form) => {
       } else if (view === 'login' && out.mustChangePassword) {
         location.replace('/login');
       } else {
-        location.replace('/');
+        location.replace('/#/download');
       }
     } catch {
       error.textContent = "Couldn't reach Fieldhouse. Check your connection and try again.";

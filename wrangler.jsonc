@@ -17,6 +17,7 @@
     { "pattern": "fieldhousetv.app", "custom_domain": true },
     { "pattern": "www.fieldhousetv.app", "custom_domain": true }
   ],
-  "vars": { "FORCE_HTTPS": "true" },
+  // GH_TOKEN (secret) reads this private repo's release files for the download page.
+  "vars": { "FORCE_HTTPS": "true", "GH_REPO": "mattbothell/fieldhouse" },
   "observability": { "enabled": true }
 }

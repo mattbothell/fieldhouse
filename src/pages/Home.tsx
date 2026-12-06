@@ -8,6 +8,7 @@ import { involvesFavorite, useFavorites } from '../favorites';
 import { FavoritesPicker, Star } from '../components/FavoritesPicker';
 import { ViewMenu } from '../components/ViewMenu';
 import { WEB } from '../web';
+import { useMe } from '../account';
 
 const DAYS = 3;
 const COLLAPSED = 8;
@@ -44,6 +45,7 @@ export function Home() {
   const [groups, setGroups] = useState<LeagueGroup[] | null>(null);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
+  const me = useMe();
   const favs = useFavorites();
   const day = dayFromToday(offset);
 
@@ -106,6 +108,13 @@ export function Home() {
           <ViewMenu onMyTeams={() => setPicking(true)} />
         </div>
       </div>
+
+      {WEB && (
+        <div className="notice-row">
+          <span>Fieldhouse shows schedules, live scores, stats and rosters here. To watch, get the app for your computer, phone or TV box.</span>
+          <a className="link-strong" href={me.signedIn ? '#/download' : '/login'}>{me.signedIn ? 'Get the apps →' : 'Login to download →'}</a>
+        </div>
+      )}
 
       <div className="chips">
         {filters.map((f) => (

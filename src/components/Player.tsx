@@ -38,6 +38,8 @@ interface Props {
   muted?: boolean;
   /** Just the picture: no controls bar, for multi-view tiles. */
   compact?: boolean;
+  /** With `compact`: still the only stream playing (the TV app full-screen player). */
+  exclusive?: boolean;
   onEvent?: (event: PlayerEvent) => void;
   /** Extra controls for the player bar, such as Swap game. */
   barExtra?: ReactNode;
@@ -55,7 +57,7 @@ interface Props {
  * In Safari, HLS plays natively instead of through hls.js, because only native
  * playback can be sent to an Apple TV with AirPlay.
  */
-export function Player({ src, title, headers, forceRelay, muted, compact, onEvent, startTimeoutMs, barExtra, fullscreenPanel }: Props) {
+export function Player({ src, title, headers, forceRelay, muted, compact, exclusive, onEvent, startTimeoutMs, barExtra, fullscreenPanel }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   // Full screen covers the whole player (not just the <video>), so the bar and the
@@ -251,7 +253,7 @@ export function Player({ src, title, headers, forceRelay, muted, compact, onEven
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('ended', onEnded);
     // Shut down whatever this stream replaces before it opens a connection.
-    const release = claimStream(session, !compact, () => {
+    const release = claimStream(session, exclusive ?? !compact, () => {
       cancelled = true;
       clearTimeout(retryTimer);
       clearTimeout(startTimer);

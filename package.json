@@ -1,7 +1,7 @@
 {
   "name": "fieldhouse",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Personal live sports guide and player with pluggable stream sources.",
   "type": "module",
   "main": "electron/main.mjs",
@@ -17,9 +17,15 @@
     "postinstall": "node scripts/fix-electron.mjs",
     "build:web": "tsc --noEmit && vite build --mode web --outDir dist-web",
     "web:dev": "npm run build:web && wrangler dev",
-    "web:deploy": "npm run build:web && wrangler deploy"
+    "web:deploy": "npm run build:web && wrangler deploy",
+    "release": "bash scripts/build-release.sh",
+    "build:tv": "tsc --noEmit && vite build --mode tv",
+    "tv": "npm run build:tv && FH_MODE=tv electron .",
+    "release:android": "bash scripts/build-android.sh"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "dashjs": "^4.7.4",
     "hls.js": "^1.5.17",
     "mpegts.js": "^1.8.2",
@@ -27,10 +33,12 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "^45.0.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.6.3",
     "vite": "^8.3.5",
     "wrangler": "^4.169.0"

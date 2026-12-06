@@ -1,14 +1,14 @@
 // Fieldhouse website (fieldhousetv.app) on Cloudflare Workers.
 //
-// Every request goes through this worker first. Without a valid session it only
-// serves the sign-in and request-an-account pages; the app itself, its data and
-// the API are never sent to anyone who isn't signed in to an approved account.
+// The schedule (scores, stats, rosters) is public. Signing in is for downloading
+// the apps: only approved accounts that have accepted the user agreement get the
+// download page and its files. Streaming happens only in the apps, never here.
 //
-// Bindings (wrangler.jsonc): DB (D1), ASSETS (the built app), DATA_KEY (secret:
-// base64 AES key that encrypts each account's saved data).
+// Bindings (wrangler.jsonc): DB (D1), ASSETS (the built site), GH_REPO and GH_TOKEN
+// (see downloads.js).
 import { EULA } from './eula.js';
 import { loginPage } from './login-page.js';
-import { handleRelay } from './relay.js';
+import { downloadList, downloadRedirect } from './downloads.js';
 
 const SESSION_COOKIE = 'fh_session';
 const SESSION_DAYS = 30;
@@ -19,9 +19,6 @@ const FAILED_LOGIN_WINDOW_MS = 15 * 60_000;
 const MIN_PASSWORD = 9;
 const PASSWORD_RULE = `Use a password of at least ${MIN_PASSWORD} characters, including a symbol such as ! # or $.`;
 const weakPassword = (p) => p.length < MIN_PASSWORD || !/[^A-Za-z0-9]/.test(p);
-const MAX_DATA_BYTES = 2 * 1024 * 1024;
-// Saving these adds video sources, which needs the user agreement first.
-const SOURCE_KEYS = new Set(['fh.playlists.v1', 'fh.addons.v1']);
 
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
@@ -89,23 +86,6 @@ async function checkPassword(password, stored) {
   return timingSafeEqual(b64(await pbkdf2(password, unb64(salt), Number(iterations))), hash);
 }
 
-async function dataKey(env) {
-  if (!env.DATA_KEY) throw new Error('DATA_KEY is not set');
-  return crypto.subtle.importKey('raw', unb64(env.DATA_KEY), 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-
-async function encrypt(env, text, userId, key) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  // The account and key are bound in, so a row can't be moved to another account.
-  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(`${userId}:${key}`) }, await dataKey(env), enc.encode(text));
-  return { iv: b64(iv), data: b64(data) };
-}
-
-async function decrypt(env, row, userId) {
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(row.iv), additionalData: enc.encode(`${userId}:${row.key}`) }, await dataKey(env), unb64(row.data));
-  return new TextDecoder().decode(plain);
-}
-
 function clientInfo(request) {
   return {
     ip: request.headers.get('cf-connecting-ip') || '',
@@ -152,6 +132,7 @@ async function startSession(env, userId) {
 
 function publicUser(u) {
   return {
+    signedIn: true,
     username: u.username,
     firstName: u.first_name,
     role: u.role,
@@ -227,7 +208,7 @@ async function handleAuth(request, env, path) {
   return json({ error: 'Not found' }, 404);
 }
 
-// --- /api: the signed-in app ------------------------------------------------------
+// --- /api: the signed-in parts (account, agreement, downloads, admin) ------------
 
 async function handleApi(request, env, path, user) {
   const method = request.method;
@@ -254,49 +235,14 @@ async function handleApi(request, env, path, user) {
     }
   }
 
-  if (path === '/api/prefs' && method === 'GET') {
-    const rows = await env.DB.prepare('SELECT key, iv, data FROM user_data WHERE user_id = ?').bind(user.id).all();
-    const out = {};
-    for (const row of rows.results) {
-      try {
-        out[row.key] = JSON.parse(await decrypt(env, row, user.id));
-      } catch {
-        // Unreadable row: leave it out rather than fail the whole app.
-      }
-    }
-    return json(out);
-  }
-
-  if (path.startsWith('/api/prefs/') && method === 'PUT') {
-    const key = decodeURIComponent(path.slice('/api/prefs/'.length));
-    if (!/^fh\.[A-Za-z]+\.v\d+$/.test(key)) return json({ error: 'Unknown setting' }, 400);
-    const text = await request.text();
-    if (text.length > MAX_DATA_BYTES) return json({ error: 'Too much data' }, 413);
-    let value;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      return json({ error: 'Invalid data' }, 400);
-    }
-    const addsSources = SOURCE_KEYS.has(key) && Array.isArray(value) && value.length > 0;
-    if (addsSources && user.eula_version < EULA.version) return json({ error: 'Accept the user agreement before adding sources.', eula: true }, 403);
-    const sealed = await encrypt(env, text, user.id, key);
-    await env.DB.prepare(
-      `INSERT INTO user_data (user_id, key, iv, data, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, key) DO UPDATE SET iv = excluded.iv, data = excluded.data, updated_at = excluded.updated_at`,
-    ).bind(user.id, key, sealed.iv, sealed.data, now()).run();
-    return json({ ok: true });
-  }
-
   if (path.startsWith('/api/admin/')) {
     if (user.role !== 'admin') return json({ error: 'Admins only' }, 403);
     return handleAdmin(request, env, path);
   }
 
-  // Stream and add-on relay. Playing video from sources needs the agreement too.
-  if (path === '/api/fetch' || path === '/api/hls' || path === '/api/probe' || path === '/api/hls/stop') {
-    if (user.eula_version < EULA.version) return json({ error: 'Accept the user agreement to use sources.', eula: true }, 403);
-    return handleRelay(request, path);
+  if (path === '/api/downloads' && method === 'GET') {
+    if (user.eula_version < EULA.version) return json({ error: 'Accept the user agreement to download.', eula: true }, 403);
+    return json(await downloadList(env));
   }
 
   return json({ error: 'Not found' }, 404);
@@ -359,15 +305,18 @@ async function route(request, env) {
   const isApi = path.startsWith('/api/');
 
   if (path === '/login' || path === '/request') {
-    if (user && !user.must_change_password) return Response.redirect(`${url.origin}/`, 302);
+    if (user && !user.must_change_password) return Response.redirect(`${url.origin}/#/download`, 302);
     return new Response(loginPage(user ? 'change' : path === '/request' ? 'request' : 'login', user), {
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
 
+  // Signed out: the schedule is public; account parts say so.
   if (!user) {
+    if (path === '/api/me') return json({ signedIn: false });
     if (isApi) return json({ error: 'Sign in first.' }, 401);
-    return Response.redirect(`${url.origin}/login`, 302);
+    if (path.startsWith('/download/')) return Response.redirect(`${url.origin}/login`, 302);
+    return serveSite(request, env, path);
   }
   // A temporary password must be replaced before anything else.
   if (user.must_change_password) {
@@ -377,11 +326,19 @@ async function route(request, env) {
 
   if (isApi) return handleApi(request, env, path, user);
 
-  // The app itself, only for signed-in users, and never cached by shared caches.
-  // Built files have content hashes in their names, so the browser may keep them.
+  // /download/<platform>: the file, for accounts that accepted the agreement.
+  if (path.startsWith('/download/')) {
+    if (user.eula_version < EULA.version) return Response.redirect(`${url.origin}/#/download`, 302);
+    return (await downloadRedirect(env, path.slice('/download/'.length))) ?? Response.redirect(`${url.origin}/#/download`, 302);
+  }
+  return serveSite(request, env, path);
+}
+
+async function serveSite(request, env, path) {
+  // Built files have content hashes in their names, so browsers may keep them.
   const asset = await env.ASSETS.fetch(request);
   const r = new Response(asset.body, asset);
-  r.headers.set('cache-control', path.startsWith('/assets/') ? 'private, max-age=31536000, immutable' : 'private, no-store');
+  r.headers.set('cache-control', path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store');
   return r;
 }
 

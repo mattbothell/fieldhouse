@@ -13,4 +13,15 @@ contextBridge.exposeInMainWorld('fieldhouse', {
       return () => ipcRenderer.removeListener('airplay:event', listener);
     },
   },
+  // The TV box app (see src/tv).
+  tv: {
+    getAutostart: () => ipcRenderer.invoke('tv:get-autostart'),
+    setAutostart: (on) => ipcRenderer.invoke('tv:set-autostart', on),
+    quit: () => ipcRenderer.invoke('tv:quit'),
+    onKey: (callback) => {
+      const listener = (_event, key) => callback(key);
+      ipcRenderer.on('tv:key', listener);
+      return () => ipcRenderer.removeListener('tv:key', listener);
+    },
+  },
 });

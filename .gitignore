@@ -20,3 +20,5 @@ cloud/.local-admin-password.txt
 # Apple TV build output
 tvos/build/
 tvos/**/xcuserdata/
+build/helper-mac/
+build/helper-mac-legacy/

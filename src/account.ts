@@ -1,10 +1,12 @@
-// The signed-in account on the website: who it is, whether they've accepted the
-// user agreement, and (for the admin) how many account requests are waiting.
-// The Mac app has no accounts; there everything here reports full access.
+// The account on the website, if signed in: who it is, whether they've accepted the
+// user agreement (needed to download the apps) and, for the admin, how many account
+// requests are waiting. The schedule is public, so signed out is a normal state.
+// The apps have no accounts; there everything here reports full access.
 import { useSyncExternalStore } from 'react';
 import { WEB } from './web';
 
 export interface Me {
+  signedIn: boolean;
   username: string;
   firstName: string;
   role: 'user' | 'admin';
@@ -21,7 +23,8 @@ export interface Eula {
   accepted: boolean;
 }
 
-const LOCAL: Me = { username: '', firstName: '', role: 'user', eula: { version: 0, accepted: true } };
+const LOCAL: Me = { signedIn: false, username: '', firstName: '', role: 'user', eula: { version: 0, accepted: true } };
+const SIGNED_OUT: Me = { ...LOCAL, eula: { version: 0, accepted: false } };
 
 let me: Me = LOCAL;
 const listeners = new Set<() => void>();
@@ -29,13 +32,13 @@ const notify = () => listeners.forEach((fn) => fn());
 
 export async function loadMe(): Promise<void> {
   if (!WEB) return;
-  const res = await fetch('/api/me', { cache: 'no-store' });
-  if (res.status === 401 || res.status === 403) {
-    location.replace('/login');
-    return new Promise(() => undefined);
+  try {
+    const res = await fetch('/api/me', { cache: 'no-store' });
+    const data = res.ok ? ((await res.json()) as Partial<Me>) : null;
+    me = data?.signedIn ? (data as Me) : SIGNED_OUT;
+  } catch {
+    me = SIGNED_OUT;
   }
-  if (!res.ok) throw new Error(`Couldn't load your account (${res.status}).`);
-  me = (await res.json()) as Me;
   notify();
 }
 
@@ -64,7 +67,7 @@ export async function acceptEula(): Promise<void> {
 
 export async function signOut(): Promise<void> {
   await fetch('/auth/logout', { method: 'POST' }).catch(() => undefined);
-  location.replace('/login');
+  location.replace('/');
 }
 
 /** Admin: refresh the waiting-requests count after approving or denying. */

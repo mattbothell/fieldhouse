@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fieldhouse</string>
+    <string name="title_activity_main">Fieldhouse</string>
+    <string name="package_name">com.mattbothell.fieldhouse</string>
+    <string name="custom_url_scheme">com.mattbothell.fieldhouse</string>
+</resources>

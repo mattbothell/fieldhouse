@@ -3,7 +3,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -14,6 +14,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Saved add-ons and playlists live in the page's storage, which is tied to its address,
 // so the app always uses the same port. Only if something else holds it do we pick another.
 const PREFERRED_PORT = 47474;
+// The TV box build (or FH_MODE=tv) runs full screen with the Apple TV-style screens, for a
+// PC plugged into a TV and driven by a remote.
+const pkg = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8'));
+const TV = process.env.FH_MODE === 'tv' || pkg.fieldhouseMode === 'tv';
+if (TV) {
+  // Let the remote's Play/Pause reach the app instead of Windows' media controls,
+  // and let video start without a click.
+  app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+}
 const HELPER_PATH = join(here, '..', 'native', 'bin', 'FieldhouseAirPlay');
 // Lets an Apple TV on the home network use the stream relay; new every launch.
 const lanKey = randomBytes(16).toString('hex');
@@ -27,6 +37,7 @@ function createWindow() {
     minWidth: 400,
     backgroundColor: '#0B0E13',
     title: 'Fieldhouse',
+    ...(TV ? { fullscreen: true, autoHideMenuBar: true } : {}),
     webPreferences: { contextIsolation: true, sandbox: true, preload: join(here, 'preload.cjs') },
   });
   // Links meant to open outside (e.g. a source's own site) go to the default browser.
@@ -34,8 +45,21 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  if (TV) {
+    win.setMenu(null);
+    // Some remotes' Back button arrives as a Windows app command rather than a key.
+    win.on('app-command', (_e, cmd) => {
+      if (cmd === 'browser-backward') win.webContents.send('tv:key', 'back');
+    });
+  }
   win.loadURL(baseUrl);
 }
+
+// --- TV box ----------------------------------------------------------------
+
+ipcMain.handle('tv:get-autostart', () => app.getLoginItemSettings().openAtLogin);
+ipcMain.handle('tv:set-autostart', (_e, on) => app.setLoginItemSettings({ openAtLogin: !!on }));
+ipcMain.handle('tv:quit', () => app.quit());
 
 // --- AirPlay -------------------------------------------------------------
 

@@ -1,26 +1,12 @@
-// Saved app data (sources, playlists, settings) with change notifications so pages
-// re-render. The Mac app and local server keep it in this browser's localStorage.
-// The website keeps it in the signed-in account on the server (encrypted there),
-// so it follows the person across devices; this module holds a copy in memory.
-import { WEB } from '../web';
+// Saved app data (sources, playlists, settings) in this browser's localStorage,
+// with change notifications so pages re-render.
 
 const listeners = new Set<() => void>();
-const cache = new Map<string, unknown>();
 
-/** Website: loads the account's saved data before the app first renders. */
-export async function hydrate(): Promise<void> {
-  if (!WEB) return;
-  const res = await fetch('/api/prefs', { cache: 'no-store' });
-  if (res.status === 401 || res.status === 403) {
-    location.replace('/login');
-    return new Promise(() => undefined);
-  }
-  if (!res.ok) throw new Error(`Couldn't load your saved data (${res.status}).`);
-  for (const [k, v] of Object.entries((await res.json()) as Record<string, unknown>)) cache.set(k, v);
-}
+/** Kept for the startup sequence; nothing to load ahead of time. */
+export async function hydrate(): Promise<void> {}
 
 export function load<T>(key: string, fallback: T): T {
-  if (WEB) return cache.has(key) ? (cache.get(key) as T) : fallback;
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -30,28 +16,11 @@ export function load<T>(key: string, fallback: T): T {
 }
 
 function persist<T>(key: string, value: T): void {
-  if (!WEB) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Storage full or blocked: keep running with in-memory state.
-    }
-    return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or blocked: keep running with in-memory state.
   }
-  const previous = cache.get(key);
-  cache.set(key, value);
-  void fetch(`/api/prefs/${encodeURIComponent(key)}`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(value),
-  }).then((res) => {
-    // Refused (for example, adding a source before accepting the agreement): undo.
-    if (!res.ok && res.status !== 413) {
-      if (previous === undefined) cache.delete(key);
-      else cache.set(key, previous);
-      listeners.forEach((fn) => fn());
-    }
-  }, () => undefined);
 }
 
 export function save<T>(key: string, value: T): void {

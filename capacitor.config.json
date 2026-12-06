@@ -1,0 +1,12 @@
+{
+  "appId": "com.mattbothell.fieldhouse",
+  "appName": "Fieldhouse",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

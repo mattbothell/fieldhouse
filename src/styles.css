@@ -316,7 +316,7 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
 /* Phones: bottom tab bar, single column, larger touch targets */
 .tabbar { display: none; }
 @media (max-width: 720px) {
-  body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body:has(.tabbar) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .topbar { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 12px; }
   .brand-name { font-size: 24px; }
   .top-nav { display: none; }
@@ -440,3 +440,28 @@ fieldset.gated { border: 0; margin: 0; padding: 0; min-width: 0; opacity: 0.45; 
 .fs-panel-body .stats > .linescore, .fs-panel-body .stats > .btn-outline, .fs-panel-body .stats > .stack-sm:has(.box-table) { grid-column: 1 / -1; }
 .fs-panel .linescore, .fs-panel .leader-card, .fs-panel .roster-row, .fs-panel .box-table, .fs-panel .hidden-stats, .fs-panel .team-switch button { background: rgba(21, 26, 34, 0.75); }
 .fs-panel .box-table th:first-child, .fs-panel .box-table td:first-child { background: #151A22; }
+
+/* Website v2: public schedule, Login to download, downloads */
+.login-btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.notice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 14px 18px; border-radius: 14px; background: var(--surface-on); border: 1px solid #2E5566; }
+.notice-row > span { flex: 1 1 380px; }
+.link-strong { font-weight: 600; text-decoration: none; white-space: nowrap; }
+.downloads { max-width: 1200px; }
+.download-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.download-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.download-card.tv { border-color: #2E5566; }
+.download-icon { flex: none; width: 52px; height: 52px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--text-2); display: flex; align-items: center; justify-content: center; }
+.download-name { font-size: 18px; }
+.download-note { color: var(--text-2); line-height: 1.5; flex: 1; }
+.download-btn { align-self: flex-start; display: inline-flex; align-items: center; text-decoration: none; }
+.download-btn.off { height: 44px; padding: 0 18px; border-radius: 10px; background: var(--line); color: #6B7480; font-weight: 700; }
+.game-art { gap: 16px; }
+@media (max-width: 720px) {
+  .login-btn { height: 40px; padding: 0 12px; font-size: 14px; }
+}
+
+/* Download page: TV box setup guide */
+.tv-guide { margin-top: 36px; max-width: 820px; }
+.tv-guide ol { padding-left: 22px; line-height: 1.55; }
+.tv-guide ul { padding-left: 20px; margin: 6px 0 0; }
+.tv-guide li + li { margin-top: 4px; }
