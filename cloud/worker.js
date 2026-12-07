@@ -8,7 +8,7 @@
 // (see downloads.js).
 import { EULA } from './eula.js';
 import { loginPage } from './login-page.js';
-import { downloadList, downloadRedirect } from './downloads.js';
+import { downloadList, downloadRedirect, streamtvRelease } from './downloads.js';
 
 const SESSION_COOKIE = 'fh_session';
 const SESSION_DAYS = 30;
@@ -300,6 +300,16 @@ async function route(request, env) {
   }
 
   if (path.startsWith('/auth/')) return handleAuth(request, env, path);
+
+  // StreamTV, our separate Windows streaming-box app, is a public download for anyone.
+  if (path === '/api/streamtv') {
+    const r = await streamtvRelease(env);
+    return json(r ? { version: r.version, published: r.published, size: r.size } : { version: '' });
+  }
+  if (path === '/download/streamtv') {
+    const r = await streamtvRelease(env);
+    return r ? new Response(null, { status: 302, headers: { location: r.url, 'cache-control': 'no-store' } }) : Response.redirect(`${url.origin}/#/download`, 302);
+  }
 
   const user = await currentUser(request, env);
   const isApi = path.startsWith('/api/');

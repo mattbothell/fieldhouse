@@ -20,6 +20,54 @@ const PLATFORMS: { key: string; name: string; req: string; icon: string; note: s
   { key: 'tvbox', name: 'Windows TV box', req: 'A Windows PC connected to a TV', icon: 'M2 5h20v12H2zM8 21h8M12 17v4M16 3l-4 2-4-2', note: 'The Apple TV-style app, full screen, run with a remote and a USB IR receiver (FLIRC or a Windows Media Center remote). See the setup guide below.', button: 'Download TV box version' },
 ];
 
+/** StreamTV, our separate Windows streaming-box app: a public download for anyone. */
+function StreamTv() {
+  const [info, setInfo] = useState<{ version: string; size?: number } | null>(null);
+  useEffect(() => {
+    fetch('/api/streamtv', { cache: 'no-store' }).then(
+      async (res) => setInfo(res.ok ? await res.json() : { version: '' }),
+      () => setInfo({ version: '' }),
+    );
+  }, []);
+  const version = info?.version.replace(/^v/, '').replace(/-beta\.(\d+)$/, ' beta $1');
+  return (
+    <section className="streamtv" aria-labelledby="streamtv-title">
+      <h2 id="streamtv-title" className="streamtv-title">Also try our Windows streaming box app: StreamTV</h2>
+      <div className="streamtv-card">
+        <svg className="streamtv-logo" width="72" height="72" viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="23" fill="#6C4DFF" />
+          <rect x="18" y="24" width="64" height="44" rx="9" fill="none" stroke="#fff" strokeWidth="6.5" />
+          <path d="M44 37 L58 46 L44 55 Z" fill="#fff" />
+          <path d="M38 78 H62" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
+        </svg>
+        <div className="stack-sm streamtv-body">
+          <p className="streamtv-lead">
+            StreamTV turns a Windows PC plugged into your TV into a streaming box, like a Roku or Apple TV: a full-screen home
+            screen for your Windows apps and streaming websites, run from the couch with a TV remote. It starts with Windows, and
+            Fieldhouse opens from it with one press.
+          </p>
+          <ul className="streamtv-points">
+            <li>Grid or carousel home screen</li>
+            <li>Windows apps and streaming websites side by side</li>
+            <li>Home and on-screen keyboard buttons for your remote (with a FLIRC USB receiver)</li>
+          </ul>
+          <span className="muted small">Windows 10 or 11 (64-bit). No account needed. If Windows says it protected your PC, choose More info › Run anyway.</span>
+          <div className="row-tight gap streamtv-actions">
+            {info?.version ? (
+              <a className="btn download-btn streamtv-btn" href="/download/streamtv">
+                Download StreamTV{version ? ` · ${version}` : ''}{info.size ? ` · ${size(info.size)}` : ''}
+              </a>
+            ) : (
+              <span className="download-btn off">{info ? 'Coming soon' : 'Download StreamTV'}</span>
+            )}
+            <a className="streamtv-link" href="https://github.com/mattbothell/streamtv" target="_blank" rel="noreferrer">Source code on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function size(bytes: number): string {
   return bytes ? `${Math.round(bytes / 1_000_000)} MB` : '';
 }
@@ -48,6 +96,7 @@ export function Downloads() {
           <span>The Fieldhouse apps are for approved members. Log in to download them, or request an account.</span>
           <a className="btn" href="/login">Login to download</a>
         </div>
+        <StreamTv />
       </main>
     );
   }
@@ -114,6 +163,7 @@ export function Downloads() {
         </ol>
         <p className="muted small">Using it: arrows move, OK selects, hold OK on a game to add a team to My teams, Back goes back. While watching, press Down for Swap game, Sources, Stats and Roster.</p>
       </section>
+      <StreamTv />
       {eulaOpen && <EulaDialog onClose={() => setEulaOpen(false)} />}
     </main>
   );
