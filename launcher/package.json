@@ -1,0 +1,10 @@
+{
+  "name": "fieldhouse-launcher",
+  "productName": "Fieldhouse Launcher",
+  "version": "1.0.0",
+  "description": "Turns a Windows PC into a TV box: a full-screen home screen of apps, driven by a remote.",
+  "author": "Fieldhouse",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.mjs"
+}

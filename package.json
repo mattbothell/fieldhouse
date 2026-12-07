@@ -21,7 +21,10 @@
     "release": "bash scripts/build-release.sh",
     "build:tv": "tsc --noEmit && vite build --mode tv",
     "tv": "npm run build:tv && FH_MODE=tv electron .",
-    "release:android": "bash scripts/build-android.sh"
+    "release:android": "bash scripts/build-android.sh",
+    "launcher:dev": "vite --config launcher/vite.config.ts",
+    "launcher:build": "tsc --noEmit -p launcher && vite build --config launcher/vite.config.ts",
+    "launcher": "npm run launcher:build && electron launcher"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -34,6 +37,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.1.2",
